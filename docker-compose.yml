@@ -6,6 +6,17 @@
 #   docker compose -f docker-compose.dev.yml up --build
 
 services:
+  db:
+    image: postgres:16-alpine
+    container_name: inventory-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: inventory
+      POSTGRES_USER: inventory
+      POSTGRES_PASSWORD: inventory
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
   app:
     build:
       context: .
@@ -13,14 +24,18 @@ services:
     container_name: inventory-app
     restart: unless-stopped
     ports:
-      - '3001:3001'
+      - "3001:3001"
     environment:
       - PORT=3001
       - NODE_ENV=production
-      - DB_PATH=/app/data/inventory.db
-    volumes:
-      - app-data:/app/data
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USERNAME=inventory
+      - DB_PASSWORD=inventory
+      - DB_NAME=inventory
+    depends_on:
+      - db
 
 volumes:
-  app-data:
+  postgres-data:
     driver: local

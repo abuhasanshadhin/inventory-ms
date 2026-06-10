@@ -24,7 +24,6 @@ RUN chmod +x /app/docker-dev-entrypoint.sh
 
 EXPOSE 3001
 
-ENV DB_PATH=/app/data/inventory.db
 ENV NODE_ENV=development
 
 CMD ["/app/docker-dev-entrypoint.sh", "npx", "nest", "start", "--watch"]

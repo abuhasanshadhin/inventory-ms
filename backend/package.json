@@ -34,7 +34,7 @@
     "passport-jwt": "^4.0.1",
     "reflect-metadata": "^0.1.13",
     "rxjs": "^7.8.1",
-    "sqlite3": "^5.1.6",
+    "pg": "^8.13.0",
     "typeorm": "^0.3.17"
   },
   "devDependencies": {

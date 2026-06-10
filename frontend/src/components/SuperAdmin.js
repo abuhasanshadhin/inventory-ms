@@ -1,37 +1,95 @@
 import React, { useState, useEffect } from 'react';
-import { getOrganizations, getOrganizationStats } from '../services/api';
-import { FaBuilding, FaUsers, FaCheckCircle, FaCalendarAlt } from 'react-icons/fa';
+import { getOrganizations, getOrganizationStats, getOrganizationDetail, getSubscriptionPlans, updateOrgPlan, toggleOrgActive } from '../services/api';
+import { FaBuilding, FaUsers, FaCheckCircle, FaCalendarAlt, FaDollarSign, FaToggleOn, FaToggleOff, FaCrown, FaEye, FaTimes, FaSync } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 
 function SuperAdmin() {
   const [orgs, setOrgs] = useState([]);
-  const [stats, setStats] = useState({ totalOrgs: 0, activeOrgs: 0, newThisMonth: 0 });
+  const [stats, setStats] = useState({ totalOrgs: 0, activeOrgs: 0, newThisMonth: 0, totalUsers: 0, revenue: 0 });
+  const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedOrg, setSelectedOrg] = useState(null);
+  const [orgDetail, setOrgDetail] = useState(null);
+  const [showDetail, setShowDetail] = useState(false);
+  const [changingPlan, setChangingPlan] = useState(false);
 
   useEffect(() => { loadData(); }, []);
 
   const loadData = async () => {
     try {
       setLoading(true);
-      const [orgsRes, statsRes] = await Promise.all([getOrganizations(), getOrganizationStats()]);
+      const [orgsRes, statsRes, plansRes] = await Promise.all([getOrganizations(), getOrganizationStats(), getSubscriptionPlans()]);
       setOrgs(orgsRes.data);
       setStats(statsRes.data);
+      setPlans(plansRes.data);
     } catch (error) {
       console.error(error);
+      toast.error('Failed to load admin data');
     } finally {
       setLoading(false);
     }
   };
 
-  if (loading) return <div className="flex justify-center items-center h-64"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div></div>;
+  const handleViewDetail = async (org) => {
+    try {
+      setSelectedOrg(org);
+      setShowDetail(true);
+      const res = await getOrganizationDetail(org.id);
+      setOrgDetail(res.data);
+    } catch (error) {
+      toast.error('Failed to load organization details');
+    }
+  };
+
+  const handleToggleActive = async (orgId) => {
+    try {
+      await toggleOrgActive(orgId);
+      toast.success('Organization status updated');
+      loadData();
+      if (selectedOrg?.id === orgId) {
+        setSelectedOrg(prev => ({ ...prev, isActive: !prev.isActive }));
+        setOrgDetail(prev => ({ ...prev, isActive: !prev.isActive }));
+      }
+    } catch (error) {
+      toast.error('Failed to toggle status');
+    }
+  };
+
+  const handleChangePlan = async (orgId, planSlug) => {
+    try {
+      setChangingPlan(true);
+      await updateOrgPlan(orgId, planSlug);
+      toast.success(`Plan updated to ${planSlug}`);
+      loadData();
+      if (selectedOrg?.id === orgId) {
+        setSelectedOrg(prev => ({ ...prev, planSlug }));
+        const res = await getOrganizationDetail(orgId);
+        setOrgDetail(res.data);
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to change plan');
+    } finally {
+      setChangingPlan(false);
+    }
+  };
+
+  if (loading) return (
+    <div className="flex justify-center items-center h-64">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+    </div>
+  );
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-6">Super Admin Dashboard</h1>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-3xl font-bold text-gray-900">Super Admin Dashboard</h1>
+        <button onClick={loadData} className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition text-sm font-medium">
+          <FaSync className="text-xs" /> Refresh
+        </button>
+      </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white">
           <div className="flex items-center justify-between">
             <div>
@@ -53,37 +111,64 @@ function SuperAdmin() {
         <div className="card bg-gradient-to-br from-purple-500 to-purple-600 text-white">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-purple-100 text-sm">New This Month</p>
-              <p className="text-3xl font-bold">{stats.newThisMonth}</p>
+              <p className="text-purple-100 text-sm">Total Users</p>
+              <p className="text-3xl font-bold">{stats.totalUsers}</p>
             </div>
-            <FaCalendarAlt className="text-4xl text-purple-200" />
+            <FaUsers className="text-4xl text-purple-200" />
+          </div>
+        </div>
+        <div className="card bg-gradient-to-br from-amber-500 to-amber-600 text-white">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-amber-100 text-sm">Monthly Revenue</p>
+              <p className="text-3xl font-bold">${stats.revenue?.toFixed(2) || '0.00'}</p>
+            </div>
+            <FaDollarSign className="text-4xl text-amber-200" />
           </div>
         </div>
       </div>
 
-      {/* Organizations List */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Organizations List */}
         <div className="lg:col-span-2 card">
-          <h2 className="text-xl font-semibold mb-4">Organizations</h2>
+          <h2 className="text-xl font-semibold mb-4">Organizations ({orgs.length})</h2>
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Slug</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Plan</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Created</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
                 {orgs.map(org => (
-                  <tr key={org.id} onClick={() => setSelectedOrg(org)} className={`cursor-pointer hover:bg-gray-50 ${selectedOrg?.id === org.id ? 'bg-blue-50' : ''}`}>
-                    <td className="px-4 py-3 font-medium">{org.name}</td>
-                    <td className="px-4 py-3 text-sm text-gray-500">{org.slug}</td>
-                    <td className="px-4 py-3"><span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full capitalize">{org.planSlug}</span></td>
-                    <td className="px-4 py-3"><span className={`px-2 py-1 text-xs rounded-full ${org.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{org.isActive ? 'Active' : 'Inactive'}</span></td>
+                  <tr key={org.id} className={`hover:bg-gray-50 ${selectedOrg?.id === org.id ? 'bg-blue-50' : ''}`}>
+                    <td className="px-4 py-3">
+                      <div className="font-medium text-gray-900">{org.name}</div>
+                      <div className="text-xs text-gray-500">{org.slug}</div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full capitalize font-medium">{org.planSlug}</span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2 py-1 text-xs rounded-full font-medium ${org.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                        {org.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </td>
                     <td className="px-4 py-3 text-sm text-gray-500">{new Date(org.createdAt).toLocaleDateString()}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-1">
+                        <button onClick={() => handleViewDetail(org)} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="View Details">
+                          <FaEye className="text-sm" />
+                        </button>
+                        <button onClick={() => handleToggleActive(org.id)} className={`p-1.5 rounded-lg transition ${org.isActive ? 'text-amber-600 hover:bg-amber-50' : 'text-green-600 hover:bg-green-50'}`} title={org.isActive ? 'Deactivate' : 'Activate'}>
+                          {org.isActive ? <FaToggleOn className="text-sm" /> : <FaToggleOff className="text-sm" />}
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -91,42 +176,79 @@ function SuperAdmin() {
           </div>
         </div>
 
-        {/* Org Details */}
+        {/* Detail Panel */}
         <div>
-          {selectedOrg ? (
+          {showDetail && orgDetail ? (
             <div className="card sticky top-6">
-              <h2 className="text-xl font-semibold mb-4">{selectedOrg.name}</h2>
-              <div className="space-y-3">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-semibold">{orgDetail.name}</h2>
+                <button onClick={() => { setShowDetail(false); setSelectedOrg(null); setOrgDetail(null); }} className="p-1 text-gray-400 hover:text-gray-600">
+                  <FaTimes />
+                </button>
+              </div>
+
+              <div className="space-y-3 mb-6">
                 <div className="flex justify-between p-2 bg-gray-50 rounded">
                   <span className="text-gray-500 text-sm">Slug</span>
-                  <span className="text-sm font-medium">{selectedOrg.slug}</span>
+                  <span className="text-sm font-medium">{orgDetail.slug}</span>
                 </div>
                 <div className="flex justify-between p-2 bg-gray-50 rounded">
-                  <span className="text-gray-500 text-sm">Plan</span>
-                  <span className="text-sm font-medium capitalize">{selectedOrg.planSlug}</span>
-                </div>
-                <div className="flex justify-between p-2 bg-gray-50 rounded">
-                  <span className="text-gray-500 text-sm">Max Users</span>
-                  <span className="text-sm font-medium">{selectedOrg.maxUsers}</span>
+                  <span className="text-gray-500 text-sm">Members</span>
+                  <span className="text-sm font-medium">{orgDetail.memberCount} / {orgDetail.maxUsers}</span>
                 </div>
                 <div className="flex justify-between p-2 bg-gray-50 rounded">
                   <span className="text-gray-500 text-sm">Max Products</span>
-                  <span className="text-sm font-medium">{selectedOrg.maxProducts}</span>
+                  <span className="text-sm font-medium">{orgDetail.maxProducts}</span>
                 </div>
                 <div className="flex justify-between p-2 bg-gray-50 rounded">
                   <span className="text-gray-500 text-sm">Currency</span>
-                  <span className="text-sm font-medium">{selectedOrg.currency}</span>
+                  <span className="text-sm font-medium">{orgDetail.currency}</span>
                 </div>
                 <div className="flex justify-between p-2 bg-gray-50 rounded">
                   <span className="text-gray-500 text-sm">Email</span>
-                  <span className="text-sm font-medium">{selectedOrg.email || '-'}</span>
+                  <span className="text-sm font-medium">{orgDetail.email || '-'}</span>
+                </div>
+                {orgDetail.trialEndsAt && (
+                  <div className="flex justify-between p-2 bg-amber-50 rounded">
+                    <span className="text-amber-600 text-sm">Trial Ends</span>
+                    <span className="text-sm font-medium text-amber-700">{new Date(orgDetail.trialEndsAt).toLocaleDateString()}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Plan Management */}
+              <div>
+                <h3 className="font-semibold text-sm text-gray-700 mb-3 flex items-center gap-2">
+                  <FaCrown className="text-amber-500" /> Change Plan
+                </h3>
+                <div className="space-y-2">
+                  {plans.map(plan => (
+                    <button
+                      key={plan.slug}
+                      onClick={() => handleChangePlan(orgDetail.id, plan.slug)}
+                      disabled={changingPlan || orgDetail.planSlug === plan.slug}
+                      className={`w-full flex items-center justify-between p-3 rounded-lg border transition text-left ${orgDetail.planSlug === plan.slug
+                          ? 'border-blue-500 bg-blue-50'
+                          : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'
+                        } disabled:opacity-50`}
+                    >
+                      <div>
+                        <div className="font-medium text-sm">{plan.name}</div>
+                        <div className="text-xs text-gray-500">${plan.priceMonthly}/mo · {plan.maxUsers} users</div>
+                      </div>
+                      {orgDetail.planSlug === plan.slug && (
+                        <span className="text-xs bg-blue-600 text-white px-2 py-1 rounded-full">Current</span>
+                      )}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
           ) : (
-            <div className="card text-center py-8">
-              <FaBuilding className="text-4xl text-gray-300 mx-auto mb-2" />
+            <div className="card text-center py-12">
+              <FaBuilding className="text-5xl text-gray-300 mx-auto mb-3" />
               <p className="text-gray-500">Select an organization to view details</p>
+              <p className="text-xs text-gray-400 mt-1">Click the eye icon on any row</p>
             </div>
           )}
         </div>

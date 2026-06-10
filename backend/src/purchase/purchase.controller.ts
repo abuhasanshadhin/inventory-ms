@@ -1,10 +1,23 @@
-import { Controller, Get, Post, Put, Body, Param, Query, ParseIntPipe, UseGuards, Request } from '@nestjs/common';
-import { PurchaseService } from './purchase.service';
-import { CreatePurchaseDto, UpdatePurchaseStatusDto } from './dto/purchase.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Body,
+  Param,
+  Query,
+  ParseIntPipe,
+  UseGuards,
+  Request,
+} from "@nestjs/common";
+import { PurchaseService } from "./purchase.service";
+import { CreatePurchaseDto, UpdatePurchaseStatusDto } from "./dto/purchase.dto";
+import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { RolesGuard, RequireFeature } from "../auth/roles.guard";
 
-@Controller('api/purchases')
-@UseGuards(JwtAuthGuard)
+@Controller("api/purchases")
+@UseGuards(JwtAuthGuard, RolesGuard)
+@RequireFeature("hasPurchaseModule")
 export class PurchaseController {
   constructor(private readonly purchaseService: PurchaseService) {}
 
@@ -13,13 +26,13 @@ export class PurchaseController {
     return this.purchaseService.findAll(req.user.sub);
   }
 
-  @Get('stats')
+  @Get("stats")
   getStats() {
     return this.purchaseService.getStats();
   }
 
-  @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
+  @Get(":id")
+  findOne(@Param("id", ParseIntPipe) id: number) {
     return this.purchaseService.findOne(id);
   }
 
@@ -28,9 +41,9 @@ export class PurchaseController {
     return this.purchaseService.create(createDto, req.user.sub);
   }
 
-  @Put(':id/status')
+  @Put(":id/status")
   updateStatus(
-    @Param('id', ParseIntPipe) id: number,
+    @Param("id", ParseIntPipe) id: number,
     @Body() updateDto: UpdatePurchaseStatusDto,
   ) {
     return this.purchaseService.updateStatus(id, updateDto);

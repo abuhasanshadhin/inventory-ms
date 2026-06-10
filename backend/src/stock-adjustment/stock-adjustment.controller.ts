@@ -1,10 +1,19 @@
-import { Controller, Get, Post, Body, ParseIntPipe, UseGuards, Request } from '@nestjs/common';
-import { StockAdjustmentService } from './stock-adjustment.service';
-import { CreateStockAdjustmentDto } from './dto/stock-adjustment.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  ParseIntPipe,
+  UseGuards,
+  Request,
+} from "@nestjs/common";
+import { StockAdjustmentService } from "./stock-adjustment.service";
+import { CreateStockAdjustmentDto } from "./dto/stock-adjustment.dto";
+import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { RolesGuard } from "../auth/roles.guard";
 
-@Controller('api/stock-adjustments')
-@UseGuards(JwtAuthGuard)
+@Controller("api/stock-adjustments")
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class StockAdjustmentController {
   constructor(private readonly adjustmentService: StockAdjustmentService) {}
 
@@ -13,7 +22,7 @@ export class StockAdjustmentController {
     return this.adjustmentService.findAll();
   }
 
-  @Get('reasons')
+  @Get("reasons")
   getReasons() {
     return this.adjustmentService.getReasons();
   }

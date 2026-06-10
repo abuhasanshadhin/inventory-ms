@@ -1,0 +1,30 @@
+# ─── Development Dockerfile ───
+# Full dev environment with hot-reload support
+# Source code is mounted via docker-compose volumes for live editing
+
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Install dependencies during build (used as fallback if bind mount is empty)
+COPY package*.json ./
+RUN npm install --legacy-peer-deps
+
+# Startup script: if bind-mounted node_modules is empty, copy from build
+COPY <<'EOF' /app/docker-dev-entrypoint.sh
+#!/bin/sh
+# If node_modules is empty (bind mount overrides build), reinstall
+if [ ! -d "/app/node_modules/@nestjs" ]; then
+  echo "🔄 node_modules empty — reinstalling dependencies..."
+  npm install --legacy-peer-deps
+fi
+exec "$@"
+EOF
+RUN chmod +x /app/docker-dev-entrypoint.sh
+
+EXPOSE 3001
+
+ENV DB_PATH=/app/data/inventory.db
+ENV NODE_ENV=development
+
+CMD ["/app/docker-dev-entrypoint.sh", "npx", "nest", "start", "--watch"]

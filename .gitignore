@@ -1,6 +1,9 @@
 # Dependencies
 node_modules/
 
+# Docker dev cache (bind-mounted node_modules)
+.docker-cache/
+
 # Build outputs
 dist/
 build/

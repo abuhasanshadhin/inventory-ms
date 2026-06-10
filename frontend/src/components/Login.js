@@ -32,13 +32,18 @@ function Login() {
 
     try {
       if (isLogin) {
-        await login(formData.email, formData.password);
+        const result = await login(formData.email, formData.password);
         toast.success('Login successful!');
-        navigate('/', { replace: true });
+        // If user has no organization, redirect to onboarding
+        if (result?.user && !result.user.organizationId && !result.user.isSuperAdmin) {
+          navigate('/onboarding', { replace: true });
+        } else {
+          navigate('/', { replace: true });
+        }
       } else {
         await register(formData.email, formData.password, formData.fullName);
-        toast.success('Registration successful!');
-        navigate('/', { replace: true });
+        toast.success('Registration successful! Let\'s set up your organization.');
+        navigate('/onboarding', { replace: true });
       }
     } catch (error) {
       const message = error.response?.data?.message || 'Authentication failed';
@@ -66,17 +71,15 @@ function Login() {
         <div className="flex mb-6 bg-gray-100 rounded-lg p-1">
           <button
             onClick={() => setIsLogin(true)}
-            className={`flex-1 py-2 rounded-md text-sm font-medium transition ${
-              isLogin ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500'
-            }`}
+            className={`flex-1 py-2 rounded-md text-sm font-medium transition ${isLogin ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500'
+              }`}
           >
             Sign In
           </button>
           <button
             onClick={() => setIsLogin(false)}
-            className={`flex-1 py-2 rounded-md text-sm font-medium transition ${
-              !isLogin ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500'
-            }`}
+            className={`flex-1 py-2 rounded-md text-sm font-medium transition ${!isLogin ? 'bg-white text-blue-600 shadow-sm' : 'text-gray-500'
+              }`}
           >
             Sign Up
           </button>

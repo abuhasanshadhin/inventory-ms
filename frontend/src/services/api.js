@@ -77,13 +77,19 @@ export const getAdjustmentReasons = () => api.get('/stock-adjustments/reasons');
 // Organizations (SaaS)
 export const getOrganizations = () => api.get('/organizations');
 export const getOrganization = (id) => api.get(`/organizations/${id}`);
+export const getOrganizationDetail = (id) => api.get(`/organizations/${id}/detail`);
 export const createOrganization = (data) => api.post('/organizations', data);
 export const updateOrganization = (id, data) => api.put(`/organizations/${id}`, data);
 export const getOrganizationStats = () => api.get('/organizations/stats');
 export const getSubscriptionPlans = () => api.get('/organizations/plans');
+export const updateOrgPlan = (id, planSlug) => api.put(`/organizations/${id}/plan`, { planSlug });
+export const toggleOrgActive = (id) => api.put(`/organizations/${id}/toggle-active`);
 export const getTeamMembers = (orgId) => api.get(`/organizations/${orgId}/team`);
 export const inviteTeamMember = (orgId, data) => api.post(`/organizations/${orgId}/team/invite`, data);
 export const updateMemberRole = (orgId, userId, role) => api.put(`/organizations/${orgId}/team/${userId}/role`, { role });
 export const removeMember = (orgId, userId) => api.delete(`/organizations/${orgId}/team/${userId}`);
+
+// Auth extras
+export const checkOrganization = () => api.get('/auth/check-organization');
 
 export default api;

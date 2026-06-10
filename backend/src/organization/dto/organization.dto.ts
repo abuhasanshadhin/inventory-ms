@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsEmail } from 'class-validator';
+import { IsString, IsOptional, IsEmail } from "class-validator";
 
 export class CreateOrganizationDto {
   @IsString()
@@ -52,4 +52,11 @@ export class UpdateOrganizationDto {
   @IsString()
   @IsOptional()
   currency?: string;
+
+  @IsString()
+  @IsOptional()
+  planSlug?: string;
+
+  @IsOptional()
+  isActive?: boolean;
 }

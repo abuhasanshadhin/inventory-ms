@@ -1,10 +1,22 @@
-import { Controller, Get, Post, Put, Body, Param, ParseIntPipe, UseGuards, Request } from '@nestjs/common';
-import { SaleService } from './sale.service';
-import { CreateSaleDto, UpdateSaleStatusDto } from './dto/sale.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Body,
+  Param,
+  ParseIntPipe,
+  UseGuards,
+  Request,
+} from "@nestjs/common";
+import { SaleService } from "./sale.service";
+import { CreateSaleDto, UpdateSaleStatusDto } from "./dto/sale.dto";
+import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { RolesGuard, RequireFeature } from "../auth/roles.guard";
 
-@Controller('api/sales')
-@UseGuards(JwtAuthGuard)
+@Controller("api/sales")
+@UseGuards(JwtAuthGuard, RolesGuard)
+@RequireFeature("hasSaleModule")
 export class SaleController {
   constructor(private readonly saleService: SaleService) {}
 
@@ -13,13 +25,13 @@ export class SaleController {
     return this.saleService.findAll();
   }
 
-  @Get('stats')
+  @Get("stats")
   getStats() {
     return this.saleService.getStats();
   }
 
-  @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
+  @Get(":id")
+  findOne(@Param("id", ParseIntPipe) id: number) {
     return this.saleService.findOne(id);
   }
 
@@ -28,9 +40,9 @@ export class SaleController {
     return this.saleService.create(createDto, req.user.sub);
   }
 
-  @Put(':id/status')
+  @Put(":id/status")
   updateStatus(
-    @Param('id', ParseIntPipe) id: number,
+    @Param("id", ParseIntPipe) id: number,
     @Body() updateDto: UpdateSaleStatusDto,
   ) {
     return this.saleService.updateStatus(id, updateDto);

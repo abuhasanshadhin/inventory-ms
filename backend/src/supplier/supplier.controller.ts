@@ -1,18 +1,32 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, ParseIntPipe } from '@nestjs/common';
-import { SupplierService } from './supplier.service';
-import { CreateSupplierDto, UpdateSupplierDto } from './dto/supplier.dto';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Body,
+  Param,
+  Query,
+  ParseIntPipe,
+  UseGuards,
+} from "@nestjs/common";
+import { SupplierService } from "./supplier.service";
+import { CreateSupplierDto, UpdateSupplierDto } from "./dto/supplier.dto";
+import { JwtAuthGuard } from "../auth/jwt-auth.guard";
+import { RolesGuard } from "../auth/roles.guard";
 
-@Controller('api/suppliers')
+@Controller("api/suppliers")
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class SupplierController {
   constructor(private readonly supplierService: SupplierService) {}
 
   @Get()
-  findAll(@Query('search') search?: string) {
+  findAll(@Query("search") search?: string) {
     return this.supplierService.findAll(search);
   }
 
-  @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
+  @Get(":id")
+  findOne(@Param("id", ParseIntPipe) id: number) {
     return this.supplierService.findOne(id);
   }
 
@@ -21,13 +35,16 @@ export class SupplierController {
     return this.supplierService.create(createDto);
   }
 
-  @Put(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() updateDto: UpdateSupplierDto) {
+  @Put(":id")
+  update(
+    @Param("id", ParseIntPipe) id: number,
+    @Body() updateDto: UpdateSupplierDto,
+  ) {
     return this.supplierService.update(id, updateDto);
   }
 
-  @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
+  @Delete(":id")
+  remove(@Param("id", ParseIntPipe) id: number) {
     return this.supplierService.remove(id);
   }
 }

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { getTeamMembers, inviteTeamMember, updateMemberRole, updateOrganization, getOrganization, getSubscriptionPlans, removeMember } from '../services/api';
+import { getTeamMembers, inviteTeamMember, updateMemberRole, updateOrganization, getOrganization, getSubscriptionPlans, removeMember, updateOrgPlan } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
-import { FaUsers, FaEdit, FaSave, FaUserPlus, FaUserShield, FaUser, FaTrash, FaTimes } from 'react-icons/fa';
+import { FaUsers, FaEdit, FaSave, FaUserPlus, FaUserShield, FaUser, FaTrash, FaTimes, FaCrown, FaCheck, FaArrowUp, FaExclamationTriangle } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 
 function TeamManagement() {
@@ -90,6 +90,22 @@ function TeamManagement() {
     }
   };
 
+  const handleChangePlan = async (planSlug) => {
+    if (org?.planSlug === planSlug) return;
+    const plan = plans.find(p => p.slug === planSlug);
+    const confirmMsg = plan?.priceMonthly > 0
+      ? `Upgrade to ${plan.name} ($${plan.priceMonthly}/mo)?`
+      : `Downgrade to ${plan.name}? Some features may become unavailable.`;
+    if (!window.confirm(confirmMsg)) return;
+    try {
+      await updateOrgPlan(user.organizationId, planSlug);
+      toast.success(`Plan changed to ${plan.name}`);
+      loadData();
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to change plan');
+    }
+  };
+
   const getRoleLabel = (role) => {
     const labels = {
       org_admin: { label: 'Admin', color: 'bg-red-100 text-red-700', icon: <FaUserShield className="text-xs" /> },
@@ -117,11 +133,10 @@ function TeamManagement() {
           { key: 'plan', label: 'Subscription', icon: <FaUserShield className="w-4 h-4" /> },
         ].map(tab => (
           <button key={tab.key} onClick={() => setActiveTab(tab.key)}
-            className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 font-medium text-sm rounded-lg transition-all ${
-              activeTab === tab.key
-                ? 'bg-white text-teal-600 shadow-sm'
-                : 'text-gray-500 hover:text-gray-700'
-            }`}>
+            className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 font-medium text-sm rounded-lg transition-all ${activeTab === tab.key
+              ? 'bg-white text-teal-600 shadow-sm'
+              : 'text-gray-500 hover:text-gray-700'
+              }`}>
             {tab.icon}{tab.label}
           </button>
         ))}
@@ -228,80 +243,164 @@ function TeamManagement() {
 
       {/* ─── Subscription Tab ─── */}
       {activeTab === 'plan' && (
-        <div className="card max-w-2xl">
-          <h2 className="text-lg font-semibold mb-2">Current Plan: <span className="text-teal-600 capitalize">{org?.planSlug || 'Free'}</span></h2>
-          <p className="text-sm text-gray-500 mb-4">{members.length}/{org?.maxUsers || 2} users • {org?.maxProducts || 100} products</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {plans.map(plan => (
-              <div key={plan.id} className={`p-4 rounded-xl border-2 transition-all ${
-                org?.planSlug === plan.slug ? 'border-teal-500 bg-teal-50' : 'border-gray-200 hover:border-gray-300'
-              }`}>
-                <h3 className="font-bold text-gray-900">{plan.name}</h3>
-                <p className="text-2xl font-bold text-teal-600 mt-1">${plan.priceMonthly}<span className="text-sm font-normal text-gray-500">/mo</span></p>
-                <p className="text-sm text-gray-500 mt-1">{plan.maxUsers} users • {plan.maxProducts} products</p>
-                {org?.planSlug === plan.slug && (
-                  <span className="mt-3 inline-block px-3 py-1 bg-teal-600 text-white text-xs font-medium rounded-full">Current Plan</span>
-                )}
+        <div className="max-w-3xl">
+          {/* Current Plan Banner */}
+          <div className="card bg-gradient-to-r from-teal-500 to-cyan-500 text-white mb-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-teal-100 text-sm font-medium">Current Plan</p>
+                <h3 className="text-2xl font-bold capitalize">{org?.planSlug || 'Free'}</h3>
+                <p className="text-teal-100 text-sm mt-1">
+                  {members.length}/{org?.maxUsers || 2} users · {org?.maxProducts || 100} products
+                </p>
               </div>
-            ))}
+              <FaCrown className="text-5xl text-teal-200" />
+            </div>
+            {org?.trialEndsAt && (
+              <div className="mt-3 px-3 py-2 bg-white/20 rounded-lg text-sm">
+                <FaExclamationTriangle className="inline mr-1" />
+                Trial ends {new Date(org.trialEndsAt).toLocaleDateString()}
+              </div>
+            )}
+          </div>
+
+          {/* Plan Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {plans.map(plan => {
+              const isCurrent = org?.planSlug === plan.slug;
+              const isUpgrade = plans.findIndex(p => p.slug === plan.slug) > plans.findIndex(p => p.slug === org?.planSlug);
+              return (
+                <div key={plan.id} className={`card border-2 transition-all relative ${isCurrent ? 'border-teal-500 bg-teal-50/50' : 'border-gray-200 hover:border-teal-300'
+                  }`}>
+                  {isCurrent && (
+                    <div className="absolute -top-3 left-4 px-3 py-1 bg-teal-600 text-white text-xs font-bold rounded-full">
+                      Current Plan
+                    </div>
+                  )}
+                  <div className="flex items-start justify-between mb-3">
+                    <div>
+                      <h3 className="font-bold text-lg text-gray-900">{plan.name}</h3>
+                      <p className="text-sm text-gray-500">{plan.description}</p>
+                    </div>
+                    <FaCrown className={`text-xl ${isCurrent ? 'text-teal-500' : 'text-gray-300'}`} />
+                  </div>
+                  <div className="mb-4">
+                    <span className="text-3xl font-bold text-gray-900">${plan.priceMonthly}</span>
+                    <span className="text-sm text-gray-500">/month</span>
+                    {plan.priceYearly > 0 && (
+                      <span className="ml-2 text-sm text-green-600 font-medium">
+                        ${plan.priceYearly}/yr (save {Math.round((1 - plan.priceYearly / (plan.priceMonthly * 12)) * 100)}%)
+                      </span>
+                    )}
+                  </div>
+                  <div className="space-y-2 mb-4 text-sm">
+                    <div className="flex items-center gap-2">
+                      <FaCheck className="text-green-500 text-xs" />
+                      <span>{plan.maxUsers} team members</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <FaCheck className="text-green-500 text-xs" />
+                      <span>{plan.maxProducts.toLocaleString()} products</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {plan.hasPurchaseModule ? <FaCheck className="text-green-500 text-xs" /> : <FaTimes className="text-gray-300 text-xs" />}
+                      <span className={plan.hasPurchaseModule ? '' : 'text-gray-400'}>Purchase module</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {plan.hasSaleModule ? <FaCheck className="text-green-500 text-xs" /> : <FaTimes className="text-gray-300 text-xs" />}
+                      <span className={plan.hasSaleModule ? '' : 'text-gray-400'}>Sales module</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {plan.hasAdvancedReports ? <FaCheck className="text-green-500 text-xs" /> : <FaTimes className="text-gray-300 text-xs" />}
+                      <span className={plan.hasAdvancedReports ? '' : 'text-gray-400'}>Advanced reports</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {plan.hasApiAccess ? <FaCheck className="text-green-500 text-xs" /> : <FaTimes className="text-gray-300 text-xs" />}
+                      <span className={plan.hasApiAccess ? '' : 'text-gray-400'}>API access</span>
+                    </div>
+                  </div>
+                  {!isCurrent && user?.role === 'org_admin' && (
+                    <button
+                      onClick={() => handleChangePlan(plan.slug)}
+                      className={`w-full py-2.5 rounded-lg font-medium text-sm transition flex items-center justify-center gap-2 ${isUpgrade
+                        ? 'bg-teal-600 text-white hover:bg-teal-700'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                    >
+                      {isUpgrade && <FaArrowUp className="text-xs" />}
+                      {isUpgrade ? 'Upgrade' : 'Downgrade'}
+                    </button>
+                  )}
+                  {isCurrent && (
+                    <div className="w-full py-2.5 rounded-lg font-medium text-sm bg-teal-100 text-teal-700 text-center">
+                      Current Plan
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
 
       {/* ─── Invite Modal ─── */}
       {showInviteModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setShowInviteModal(false)}>
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-semibold">Invite Team Member</h2>
-              <button onClick={() => setShowInviteModal(false)} className="p-2 hover:bg-gray-100 rounded-lg transition">
-                <FaTimes className="text-gray-500" />
-              </button>
-            </div>
-            <form onSubmit={handleInvite} className="space-y-4">
-              <div>
-                <label className="label">Email Address *</label>
-                <input
-                  type="email"
-                  value={inviteForm.email}
-                  onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
-                  required
-                  className="input-field"
-                  placeholder="colleague@company.com"
-                />
-              </div>
-              <div>
-                <label className="label">Full Name</label>
-                <input
-                  type="text"
-                  value={inviteForm.fullName}
-                  onChange={(e) => setInviteForm({ ...inviteForm, fullName: e.target.value })}
-                  className="input-field"
-                  placeholder="John Smith (optional)"
-                />
-              </div>
-              <div>
-                <label className="label">Role</label>
-                <select
-                  value={inviteForm.role}
-                  onChange={(e) => setInviteForm({ ...inviteForm, role: e.target.value })}
-                  className="input-field"
-                >
-                  <option value="staff">Staff - Basic access</option>
-                  <option value="manager">Manager - Full access</option>
-                  <option value="org_admin">Admin - Manage team & settings</option>
-                </select>
-              </div>
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-700">
-                The invited user will receive a temporary password: <strong>welcome123</strong>. They should change it after first login.
-              </div>
-              <div className="flex justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setShowInviteModal(false)} className="btn-secondary">Cancel</button>
-                <button type="submit" disabled={inviting} className="btn-primary flex items-center gap-2">
-                  {inviting ? 'Inviting...' : <><FaUserPlus className="text-sm" /> Send Invite</>}
+        <div className="fixed inset-0 bg-black/50 z-50 overflow-y-auto" onClick={() => setShowInviteModal(false)}>
+          <div className="flex items-center justify-center min-h-full p-4">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+              <div className="flex justify-between items-center p-6 pb-0">
+                <h2 className="text-xl font-semibold">Invite Team Member</h2>
+                <button onClick={() => setShowInviteModal(false)} className="p-2 hover:bg-gray-100 rounded-lg transition">
+                  <FaTimes className="text-gray-500" />
                 </button>
               </div>
-            </form>
+              <div className="p-6 pt-4">
+                <form onSubmit={handleInvite} className="space-y-4">
+                  <div>
+                    <label className="label">Email Address *</label>
+                    <input
+                      type="email"
+                      value={inviteForm.email}
+                      onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
+                      required
+                      className="input-field"
+                      placeholder="colleague@company.com"
+                    />
+                  </div>
+                  <div>
+                    <label className="label">Full Name</label>
+                    <input
+                      type="text"
+                      value={inviteForm.fullName}
+                      onChange={(e) => setInviteForm({ ...inviteForm, fullName: e.target.value })}
+                      className="input-field"
+                      placeholder="John Smith (optional)"
+                    />
+                  </div>
+                  <div>
+                    <label className="label">Role</label>
+                    <select
+                      value={inviteForm.role}
+                      onChange={(e) => setInviteForm({ ...inviteForm, role: e.target.value })}
+                      className="input-field"
+                    >
+                      <option value="staff">Staff - Basic access</option>
+                      <option value="manager">Manager - Full access</option>
+                      <option value="org_admin">Admin - Manage team & settings</option>
+                    </select>
+                  </div>
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-sm text-amber-700">
+                    The invited user will receive a temporary password: <strong>welcome123</strong>. They should change it after first login.
+                  </div>
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button type="button" onClick={() => setShowInviteModal(false)} className="btn-secondary">Cancel</button>
+                    <button type="submit" disabled={inviting} className="btn-primary flex items-center gap-2">
+                      {inviting ? 'Inviting...' : <><FaUserPlus className="text-sm" /> Send Invite</>}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
           </div>
         </div>
       )}

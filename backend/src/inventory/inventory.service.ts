@@ -1,0 +1,86 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { InventoryItem } from './inventory.entity';
+import { CreateInventoryItemDto, UpdateInventoryItemDto } from './dto/inventory.dto';
+
+@Injectable()
+export class InventoryService {
+  constructor(
+    @InjectRepository(InventoryItem)
+    private inventoryRepository: Repository<InventoryItem>,
+  ) {}
+
+  async findAll(query?: { search?: string; categoryId?: number; status?: string }): Promise<InventoryItem[]> {
+    const qb = this.inventoryRepository.createQueryBuilder('item')
+      .leftJoinAndSelect('item.category', 'category')
+      .leftJoinAndSelect('item.supplier', 'supplier')
+      .leftJoinAndSelect('item.variations', 'variations');
+
+    if (query?.search) {
+      qb.where('item.name LIKE :search OR item.sku LIKE :search', { search: `%${query.search}%` });
+    }
+
+    if (query?.categoryId) {
+      qb.andWhere('item.categoryId = :categoryId', { categoryId: query.categoryId });
+    }
+
+    if (query?.status) {
+      qb.andWhere('item.status = :status', { status: query.status });
+    }
+
+    return qb.getMany();
+  }
+
+  async findOne(id: number): Promise<InventoryItem> {
+    const item = await this.inventoryRepository.findOne({
+      where: { id },
+      relations: ['category', 'supplier', 'variations'],
+    });
+    if (!item) {
+      throw new NotFoundException(`Inventory item with ID ${id} not found`);
+    }
+    return item;
+  }
+
+  async create(createDto: CreateInventoryItemDto): Promise<InventoryItem> {
+    const item = this.inventoryRepository.create(createDto);
+    return this.inventoryRepository.save(item);
+  }
+
+  async update(id: number, updateDto: UpdateInventoryItemDto): Promise<InventoryItem> {
+    const item = await this.findOne(id);
+    Object.assign(item, updateDto);
+    return this.inventoryRepository.save(item);
+  }
+
+  async remove(id: number): Promise<void> {
+    const item = await this.findOne(id);
+    await this.inventoryRepository.remove(item);
+  }
+
+  async getLowStockItems(): Promise<InventoryItem[]> {
+    return this.inventoryRepository
+      .createQueryBuilder('item')
+      .leftJoinAndSelect('item.category', 'category')
+      .leftJoinAndSelect('item.supplier', 'supplier')
+      .leftJoinAndSelect('item.variations', 'variations')
+      .where('item.quantity <= item.reorderLevel')
+      .getMany();
+  }
+
+  async getStats(): Promise<{ totalItems: number; totalValue: number; lowStockCount: number }> {
+    const totalItems = await this.inventoryRepository.count();
+    const result = await this.inventoryRepository
+      .createQueryBuilder('item')
+      .select('SUM(item.price * item.quantity)', 'totalValue')
+      .getRawOne();
+    const lowStockItems = await this.getLowStockItems();
+
+    return {
+      totalItems,
+      totalValue: parseFloat(result?.totalValue) || 0,
+      lowStockCount: lowStockItems.length,
+    };
+  }
+}

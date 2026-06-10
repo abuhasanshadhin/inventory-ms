@@ -1,0 +1,38 @@
+import { Controller, Get, Post, Put, Body, Param, Query, ParseIntPipe, UseGuards, Request } from '@nestjs/common';
+import { PurchaseService } from './purchase.service';
+import { CreatePurchaseDto, UpdatePurchaseStatusDto } from './dto/purchase.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+
+@Controller('api/purchases')
+@UseGuards(JwtAuthGuard)
+export class PurchaseController {
+  constructor(private readonly purchaseService: PurchaseService) {}
+
+  @Get()
+  findAll(@Request() req) {
+    return this.purchaseService.findAll(req.user.sub);
+  }
+
+  @Get('stats')
+  getStats() {
+    return this.purchaseService.getStats();
+  }
+
+  @Get(':id')
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.purchaseService.findOne(id);
+  }
+
+  @Post()
+  create(@Body() createDto: CreatePurchaseDto, @Request() req) {
+    return this.purchaseService.create(createDto, req.user.sub);
+  }
+
+  @Put(':id/status')
+  updateStatus(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateDto: UpdatePurchaseStatusDto,
+  ) {
+    return this.purchaseService.updateStatus(id, updateDto);
+  }
+}

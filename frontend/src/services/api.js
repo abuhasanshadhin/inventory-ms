@@ -1,0 +1,89 @@
+import axios from 'axios';
+
+const API_BASE_URL = process.env.REACT_APP_API_URL || (window.location.port === '3001' ? '/api' : 'http://localhost:3001/api');
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
+
+// Add token to requests if available
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Inventory Items
+export const getInventoryItems = (params) => api.get('/inventory', { params });
+export const getInventoryItem = (id) => api.get(`/inventory/${id}`);
+export const getInventoryBatches = (id) => api.get(`/inventory/${id}/batches`);
+export const createInventoryItem = (data) => api.post('/inventory', data);
+export const updateInventoryItem = (id, data) => api.put(`/inventory/${id}`, data);
+export const deleteInventoryItem = (id) => api.delete(`/inventory/${id}`);
+export const getInventoryStats = () => api.get('/inventory/stats');
+export const getLowStockItems = () => api.get('/inventory/low-stock');
+
+// Item Variations
+export const getItemVariations = (itemId) => api.get(`/inventory/${itemId}/variations`);
+export const createItemVariation = (itemId, data) => api.post(`/inventory/${itemId}/variations`, data);
+export const updateItemVariation = (variationId, data) => api.put(`/inventory/variations/${variationId}`, data);
+export const deleteItemVariation = (variationId) => api.delete(`/inventory/variations/${variationId}`);
+
+// Categories
+export const getCategories = (params) => api.get('/categories', { params });
+export const getCategory = (id) => api.get(`/categories/${id}`);
+export const createCategory = (data) => api.post('/categories', data);
+export const updateCategory = (id, data) => api.put(`/categories/${id}`, data);
+export const deleteCategory = (id) => api.delete(`/categories/${id}`);
+
+// Suppliers
+export const getSuppliers = (params) => api.get('/suppliers', { params });
+export const getSupplier = (id) => api.get(`/suppliers/${id}`);
+export const createSupplier = (data) => api.post('/suppliers', data);
+export const updateSupplier = (id, data) => api.put(`/suppliers/${id}`, data);
+export const deleteSupplier = (id) => api.delete(`/suppliers/${id}`);
+
+// Customers
+export const getCustomers = (search) => api.get('/customers', { params: { search } });
+export const getCustomer = (id) => api.get(`/customers/${id}`);
+export const createCustomer = (data) => api.post('/customers', data);
+export const updateCustomer = (id, data) => api.put(`/customers/${id}`, data);
+export const deleteCustomer = (id) => api.delete(`/customers/${id}`);
+
+// Purchases (Stock IN)
+export const getPurchases = () => api.get('/purchases');
+export const getPurchase = (id) => api.get(`/purchases/${id}`);
+export const createPurchase = (data) => api.post('/purchases', data);
+export const updatePurchaseStatus = (id, status) => api.put(`/purchases/${id}/status`, { status });
+export const getPurchaseStats = () => api.get('/purchases/stats');
+
+// Sales (Stock OUT)
+export const getSales = () => api.get('/sales');
+export const getSale = (id) => api.get(`/sales/${id}`);
+export const createSale = (data) => api.post('/sales', data);
+export const updateSaleStatus = (id, status) => api.put(`/sales/${id}/status`, { status });
+export const getSaleStats = () => api.get('/sales/stats');
+
+// Stock Adjustments
+export const getStockAdjustments = () => api.get('/stock-adjustments');
+export const createStockAdjustment = (data) => api.post('/stock-adjustments', data);
+export const getAdjustmentReasons = () => api.get('/stock-adjustments/reasons');
+
+// Organizations (SaaS)
+export const getOrganizations = () => api.get('/organizations');
+export const getOrganization = (id) => api.get(`/organizations/${id}`);
+export const createOrganization = (data) => api.post('/organizations', data);
+export const updateOrganization = (id, data) => api.put(`/organizations/${id}`, data);
+export const getOrganizationStats = () => api.get('/organizations/stats');
+export const getSubscriptionPlans = () => api.get('/organizations/plans');
+export const getTeamMembers = (orgId) => api.get(`/organizations/${orgId}/team`);
+export const inviteTeamMember = (orgId, data) => api.post(`/organizations/${orgId}/team/invite`, data);
+export const updateMemberRole = (orgId, userId, role) => api.put(`/organizations/${orgId}/team/${userId}/role`, { role });
+export const removeMember = (orgId, userId) => api.delete(`/organizations/${orgId}/team/${userId}`);
+
+export default api;

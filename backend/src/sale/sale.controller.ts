@@ -1,0 +1,38 @@
+import { Controller, Get, Post, Put, Body, Param, ParseIntPipe, UseGuards, Request } from '@nestjs/common';
+import { SaleService } from './sale.service';
+import { CreateSaleDto, UpdateSaleStatusDto } from './dto/sale.dto';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+
+@Controller('api/sales')
+@UseGuards(JwtAuthGuard)
+export class SaleController {
+  constructor(private readonly saleService: SaleService) {}
+
+  @Get()
+  findAll() {
+    return this.saleService.findAll();
+  }
+
+  @Get('stats')
+  getStats() {
+    return this.saleService.getStats();
+  }
+
+  @Get(':id')
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.saleService.findOne(id);
+  }
+
+  @Post()
+  create(@Body() createDto: CreateSaleDto, @Request() req) {
+    return this.saleService.create(createDto, req.user.sub);
+  }
+
+  @Put(':id/status')
+  updateStatus(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() updateDto: UpdateSaleStatusDto,
+  ) {
+    return this.saleService.updateStatus(id, updateDto);
+  }
+}

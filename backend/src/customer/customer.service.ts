@@ -1,0 +1,88 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Customer } from './customer.entity';
+import { CreateCustomerDto, UpdateCustomerDto } from './dto/customer.dto';
+
+@Injectable()
+export class CustomerService {
+  constructor(
+    @InjectRepository(Customer)
+    private customerRepository: Repository<Customer>,
+  ) {}
+
+  async findAll(search?: string): Promise<Customer[]> {
+    const qb = this.customerRepository.createQueryBuilder('customer');
+    if (search) {
+      qb.where('customer.name LIKE :search OR customer.phone LIKE :search OR customer.email LIKE :search',
+        { search: `%${search}%` });
+    }
+    return qb.orderBy('customer.name', 'ASC').getMany();
+  }
+
+  async findOne(id: number): Promise<Customer> {
+    const customer = await this.customerRepository.findOne({ where: { id } });
+    if (!customer) {
+      throw new NotFoundException(`Customer with ID ${id} not found`);
+    }
+    return customer;
+  }
+
+  async findOrCreate(data: { name?: string; phone?: string; email?: string }): Promise<Customer> {
+    // Try to find existing customer by phone or email
+    if (data.phone) {
+      const existing = await this.customerRepository.findOne({ where: { phone: data.phone } });
+      if (existing) return existing;
+    }
+    if (data.email) {
+      const existing = await this.customerRepository.findOne({ where: { email: data.email } });
+      if (existing) return existing;
+    }
+    // If name provided and it's not "Walk-in", create new customer
+    if (data.name && data.name !== 'Walk-in Customer') {
+      return this.create({ name: data.name, phone: data.phone, email: data.email });
+    }
+    // Return walk-in customer
+    return this.getWalkInCustomer();
+  }
+
+  async getWalkInCustomer(): Promise<Customer> {
+    let walkIn = await this.customerRepository.findOne({ where: { name: 'Walk-in Customer' } });
+    if (!walkIn) {
+      walkIn = this.customerRepository.create({ name: 'Walk-in Customer' });
+      await this.customerRepository.save(walkIn);
+    }
+    return walkIn;
+  }
+
+  async create(createDto: CreateCustomerDto): Promise<Customer> {
+    const customer = this.customerRepository.create(createDto);
+    return this.customerRepository.save(customer);
+  }
+
+  async update(id: number, updateDto: UpdateCustomerDto): Promise<Customer> {
+    const customer = await this.findOne(id);
+    Object.assign(customer, updateDto);
+    return this.customerRepository.save(customer);
+  }
+
+  async remove(id: number): Promise<void> {
+    const customer = await this.findOne(id);
+    if (customer.name === 'Walk-in Customer') {
+      throw new Error('Cannot delete Walk-in Customer');
+    }
+    await this.customerRepository.remove(customer);
+  }
+
+  async updatePurchaseStats(id: number, amount: number): Promise<void> {
+    await this.customerRepository
+      .createQueryBuilder()
+      .update(Customer)
+      .set({
+        totalPurchases: () => `totalPurchases + ${amount}`,
+        totalOrders: () => `totalOrders + 1`,
+      })
+      .where('id = :id', { id })
+      .execute();
+  }
+}

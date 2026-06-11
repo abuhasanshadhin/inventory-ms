@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Customer } from './customer.entity';
@@ -69,7 +69,7 @@ export class CustomerService {
   async remove(id: number): Promise<void> {
     const customer = await this.findOne(id);
     if (customer.name === 'Walk-in Customer') {
-      throw new Error('Cannot delete Walk-in Customer');
+      throw new BadRequestException('Cannot delete Walk-in Customer');
     }
     await this.customerRepository.remove(customer);
   }

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Category } from './category.entity';
@@ -46,6 +46,11 @@ export class CategoryService {
 
   async remove(id: number): Promise<void> {
     const category = await this.findOne(id);
+    if (category.items && category.items.length > 0) {
+      throw new BadRequestException(
+        `Cannot delete category "${category.name}" — it has ${category.items.length} item(s) assigned. Reassign or remove them first.`
+      );
+    }
     await this.categoryRepository.remove(category);
   }
 }

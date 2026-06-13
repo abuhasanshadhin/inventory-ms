@@ -172,7 +172,7 @@ export class OrganizationService {
         );
       }
       // User exists in another org - add them here with a new password
-      const tempPassword = "welcome123";
+      const tempPassword = this.generateTempPassword();
       const hashedPassword = await bcrypt.hash(tempPassword, 10);
       existingUser.organizationId = organizationId;
       existingUser.role = role;
@@ -186,7 +186,7 @@ export class OrganizationService {
     }
 
     // Create new user
-    const tempPassword = "welcome123";
+    const tempPassword = this.generateTempPassword();
     const hashedPassword = await bcrypt.hash(tempPassword, 10);
     const newUser = this.userRepository.create({
       email,
@@ -256,6 +256,15 @@ export class OrganizationService {
 
   async getPlanBySlug(slug: string): Promise<SubscriptionPlan | null> {
     return this.planRepository.findOne({ where: { slug } });
+  }
+
+  private generateTempPassword(): string {
+    const chars = "ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+    let password = "";
+    for (let i = 0; i < 10; i++) {
+      password += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return password;
   }
 
   async updatePlan(

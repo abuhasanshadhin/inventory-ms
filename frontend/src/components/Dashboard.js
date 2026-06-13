@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { getInventoryStats, getLowStockItems, getInventoryItems, getPurchaseStats, getSaleStats } from '../services/api';
-import { FaBoxes, FaDollarSign, FaExclamationTriangle, FaArrowRight, FaMoneyBillWave } from 'react-icons/fa';
+import { FaBoxes, FaDollarSign, FaExclamationTriangle, FaArrowRight, FaMoneyBillWave, FaPlus, FaShoppingCart, FaTags, FaTruck } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 
 function Dashboard() {
@@ -12,28 +12,21 @@ function Dashboard() {
   const [recentItems, setRecentItems] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadDashboardData();
-  }, []);
+  useEffect(() => { loadDashboardData(); }, []);
 
   const loadDashboardData = async () => {
     try {
       setLoading(true);
       const [statsRes, lowStockRes, itemsRes, purchaseStatsRes, saleStatsRes] = await Promise.all([
-        getInventoryStats(),
-        getLowStockItems(),
-        getInventoryItems(),
-        getPurchaseStats(),
-        getSaleStats(),
+        getInventoryStats(), getLowStockItems(), getInventoryItems(), getPurchaseStats(), getSaleStats(),
       ]);
       setStats(statsRes.data);
       setLowStockItems(lowStockRes.data);
-      setRecentItems(itemsRes.data.slice(0, 5));
+      setRecentItems((Array.isArray(itemsRes.data) ? itemsRes.data : itemsRes.data?.data || []).slice(0, 5));
       setPurchaseStats(purchaseStatsRes.data);
       setSaleStats(saleStatsRes.data);
     } catch (error) {
       toast.error('Failed to load dashboard data');
-      console.error(error);
     } finally {
       setLoading(false);
     }
@@ -42,82 +35,77 @@ function Dashboard() {
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <div className="w-8 h-8 border-3 border-brand-200 border-t-brand-600 rounded-full animate-spin" />
       </div>
     );
   }
 
+  const statCards = [
+    { label: 'Total Items', value: stats.totalItems, icon: <FaBoxes />, color: 'bg-indigo-50 text-indigo-600', iconBg: 'bg-indigo-100' },
+    { label: "Today's Sales", value: `$${saleStats.todayRevenue.toFixed(2)}`, sub: `${saleStats.todaySales} orders`, icon: <FaMoneyBillWave />, color: 'bg-emerald-50 text-emerald-600', iconBg: 'bg-emerald-100' },
+    { label: 'Total Revenue', value: `$${saleStats.totalRevenue.toFixed(2)}`, sub: `${saleStats.totalSales} sales`, icon: <FaDollarSign />, color: 'bg-violet-50 text-violet-600', iconBg: 'bg-violet-100' },
+    { label: 'Low Stock', value: stats.lowStockCount, icon: <FaExclamationTriangle />, color: stats.lowStockCount > 0 ? 'bg-red-50 text-red-600' : 'bg-gray-50 text-gray-400', iconBg: stats.lowStockCount > 0 ? 'bg-red-100' : 'bg-gray-100' },
+  ];
+
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-900 mb-6">Dashboard</h1>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <div className="card bg-gradient-to-br from-blue-500 to-blue-600 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-blue-100 text-sm">Total Items</p>
-              <p className="text-3xl font-bold">{stats.totalItems}</p>
-            </div>
-            <FaBoxes className="text-4xl text-blue-200" />
-          </div>
-        </div>
-
-        <div className="card bg-gradient-to-br from-green-500 to-green-600 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-green-100 text-sm">Today's Sales</p>
-              <p className="text-3xl font-bold">${saleStats.todayRevenue.toFixed(2)}</p>
-              <p className="text-green-200 text-xs">{saleStats.todaySales} orders • ${saleStats.todayProfit.toFixed(2)} profit</p>
-            </div>
-            <FaMoneyBillWave className="text-4xl text-green-200" />
-          </div>
-        </div>
-
-        <div className="card bg-gradient-to-br from-purple-500 to-purple-600 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-purple-100 text-sm">Total Revenue</p>
-              <p className="text-3xl font-bold">${saleStats.totalRevenue.toFixed(2)}</p>
-              <p className="text-purple-200 text-xs">{saleStats.totalSales} sales • ${saleStats.totalProfit.toFixed(2)} profit</p>
-            </div>
-            <FaDollarSign className="text-4xl text-purple-200" />
-          </div>
-        </div>
-
-        <div className="card bg-gradient-to-br from-yellow-500 to-yellow-600 text-white">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-yellow-100 text-sm">Low Stock Alerts</p>
-              <p className="text-3xl font-bold">{stats.lowStockCount}</p>
-            </div>
-            <FaExclamationTriangle className="text-4xl text-yellow-200" />
-          </div>
-        </div>
+      {/* Header */}
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-gray-900 tracking-tight">Dashboard</h1>
+        <p className="text-sm text-gray-500 mt-1">Overview of your inventory and sales</p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Low Stock Items */}
+      {/* Stat Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        {statCards.map((card, i) => (
+          <div key={i} className="stat-card">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="stat-label">{card.label}</p>
+                <p className="stat-value mt-1">{card.value}</p>
+                {card.sub && <p className="text-xs text-gray-400 mt-0.5">{card.sub}</p>}
+              </div>
+              <div className={`stat-icon ${card.iconBg} ${card.color}`}>
+                {card.icon}
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Content Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        {/* Low Stock */}
         <div className="card">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold text-gray-800">Low Stock Items</h2>
-            <Link to="/inventory" className="text-blue-600 hover:text-blue-800 flex items-center text-sm">
-              View All <FaArrowRight className="ml-1" />
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-semibold text-gray-900 uppercase tracking-wider">Low Stock Alerts</h2>
+            <Link to="/inventory" className="text-brand-600 hover:text-brand-700 text-xs font-medium flex items-center gap-1">
+              View all <FaArrowRight className="text-[10px]" />
             </Link>
           </div>
           {lowStockItems.length === 0 ? (
-            <p className="text-gray-500 text-center py-4">No low stock items</p>
+            <div className="text-center py-8">
+              <div className="w-12 h-12 bg-emerald-50 rounded-xl flex items-center justify-center mx-auto mb-2">
+                <FaBoxes className="text-emerald-400" />
+              </div>
+              <p className="text-sm text-gray-400">All stock levels are healthy</p>
+            </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {lowStockItems.slice(0, 5).map((item) => (
-                <div key={item.id} className="flex justify-between items-center p-3 bg-red-50 rounded-lg">
-                  <div>
-                    <p className="font-medium text-gray-800">{item.name}</p>
-                    <p className="text-sm text-gray-500">SKU: {item.sku}</p>
+                <div key={item.id} className="flex items-center justify-between p-3 rounded-lg bg-red-50/50 border border-red-100">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 bg-red-100 rounded-lg flex items-center justify-center">
+                      <FaBoxes className="text-red-500 text-xs" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{item.name}</p>
+                      <p className="text-xs text-gray-400">{item.sku}</p>
+                    </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-red-600 font-bold">{item.quantity} units</p>
-                    <p className="text-xs text-gray-500">Reorder at: {item.reorderLevel}</p>
+                    <p className="text-sm font-bold text-red-600">{item.quantity}</p>
+                    <p className="text-[11px] text-gray-400">min {item.reorderLevel}</p>
                   </div>
                 </div>
               ))}
@@ -127,27 +115,38 @@ function Dashboard() {
 
         {/* Recent Items */}
         <div className="card">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-xl font-semibold text-gray-800">Recent Items</h2>
-            <Link to="/inventory" className="text-blue-600 hover:text-blue-800 flex items-center text-sm">
-              View All <FaArrowRight className="ml-1" />
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-semibold text-gray-900 uppercase tracking-wider">Recent Items</h2>
+            <Link to="/inventory" className="text-brand-600 hover:text-brand-700 text-xs font-medium flex items-center gap-1">
+              View all <FaArrowRight className="text-[10px]" />
             </Link>
           </div>
           {recentItems.length === 0 ? (
-            <p className="text-gray-500 text-center py-4">No items yet</p>
+            <div className="text-center py-8">
+              <div className="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center mx-auto mb-2">
+                <FaBoxes className="text-gray-300" />
+              </div>
+              <p className="text-sm text-gray-400">No items yet</p>
+              <Link to="/inventory/new" className="text-brand-600 hover:text-brand-700 text-xs font-medium mt-1 inline-block">
+                Add your first item
+              </Link>
+            </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {recentItems.map((item) => (
-                <div key={item.id} className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                  <div>
-                    <p className="font-medium text-gray-800">{item.name}</p>
-                    <p className="text-sm text-gray-500">
-                      {item.category?.name || 'No category'} • {item.supplier?.name || 'No supplier'}
-                    </p>
+                <div key={item.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-gray-50 transition-colors">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 bg-brand-50 rounded-lg flex items-center justify-center">
+                      <FaBoxes className="text-brand-500 text-xs" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">{item.name}</p>
+                      <p className="text-xs text-gray-400">{item.category?.name || 'No category'} · {item.supplier?.name || 'No supplier'}</p>
+                    </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold text-gray-800">${Number(item.price).toFixed(2)}</p>
-                    <p className="text-sm text-gray-500">{item.quantity} units</p>
+                    <p className="text-sm font-semibold text-gray-900">${Number(item.price).toFixed(2)}</p>
+                    <p className="text-xs text-gray-400">{item.quantity} units</p>
                   </div>
                 </div>
               ))}
@@ -157,24 +156,24 @@ function Dashboard() {
       </div>
 
       {/* Quick Actions */}
-      <div className="mt-8 card">
-        <h2 className="text-xl font-semibold text-gray-800 mb-4">Quick Actions</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          <Link to="/sales/new" className="bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-4 rounded-lg transition text-center">
-            New Sale
-          </Link>
-          <Link to="/purchases/new" className="bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 px-4 rounded-lg transition text-center">
-            New Purchase
-          </Link>
-          <Link to="/inventory/new" className="btn-primary text-center py-3">
-            Add Item
-          </Link>
-          <Link to="/categories" className="btn-secondary text-center py-3">
-            Categories
-          </Link>
-          <Link to="/suppliers" className="btn-secondary text-center py-3">
-            Suppliers
-          </Link>
+      <div className="card">
+        <h2 className="text-sm font-semibold text-gray-900 uppercase tracking-wider mb-4">Quick Actions</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { to: '/inventory/new', label: 'Add Item', icon: <FaPlus />, color: 'bg-brand-600 hover:bg-brand-700 text-white' },
+            { to: '/sales/new', label: 'New Sale', icon: <FaMoneyBillWave />, color: 'bg-emerald-600 hover:bg-emerald-700 text-white' },
+            { to: '/purchases/new', label: 'New Purchase', icon: <FaShoppingCart />, color: 'bg-violet-600 hover:bg-violet-700 text-white' },
+            { to: '/categories', label: 'Categories', icon: <FaTags />, color: 'bg-white hover:bg-gray-50 text-gray-700 border border-gray-200' },
+          ].map((action) => (
+            <Link
+              key={action.to}
+              to={action.to}
+              className={`flex items-center justify-center gap-2 py-3 px-4 rounded-lg font-medium text-sm transition-all duration-150 active:scale-[0.98] ${action.color}`}
+            >
+              {action.icon}
+              {action.label}
+            </Link>
+          ))}
         </div>
       </div>
     </div>

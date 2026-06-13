@@ -17,14 +17,17 @@ import SalesForm from './components/SalesForm';
 import CustomerList from './components/CustomerList';
 import StockAdjustment from './components/StockAdjustment';
 import SuperAdmin from './components/SuperAdmin';
-import TeamManagement from './components/TeamManagement';import BarcodePrinter from './components/BarcodePrinter';import { FaBoxes, FaTags, FaTruck, FaChartBar, FaSignOutAlt, FaUsers, FaShoppingCart, FaMoneyBillWave, FaSlidersH, FaCrown, FaCog, FaChevronLeft, FaChevronRight, FaBarcode } from 'react-icons/fa';
+import TeamManagement from './components/TeamManagement'; import BarcodePrinter from './components/BarcodePrinter'; import { FaBoxes, FaTags, FaTruck, FaChartBar, FaSignOutAlt, FaUsers, FaShoppingCart, FaMoneyBillWave, FaSlidersH, FaCrown, FaCog, FaChevronLeft, FaChevronRight, FaBarcode, FaBuilding } from 'react-icons/fa';
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-10 w-10 border-4 border-teal-500 border-t-transparent"></div>
+      <div className="min-h-screen flex items-center justify-center bg-[#f8fafc]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-10 h-10 border-3 border-brand-200 border-t-brand-600 rounded-full animate-spin" />
+          <p className="text-sm text-gray-400">Loading...</p>
+        </div>
       </div>
     );
   }
@@ -54,42 +57,60 @@ function Sidebar({ collapsed, setCollapsed }) {
   const NavItem = ({ item }) => {
     const isActive = location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to));
     return (
-      <Link to={item.to} className={`group relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${isActive ? 'bg-teal-600 text-white shadow-lg shadow-teal-500/30' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'}`}>
-        <span className={`text-lg flex-shrink-0 ${isActive ? 'text-white' : 'text-gray-400 group-hover:text-teal-600'}`}>{item.icon}</span>
-        <span className={`truncate ${collapsed ? 'hidden' : ''}`}>{item.label}</span>
-        {collapsed && <span className="absolute left-full ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-50 pointer-events-none">{item.label}</span>}
+      <Link to={item.to} className={`group relative flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-150 ${isActive ? 'bg-brand-600 text-white shadow-glow' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800'}`}>
+        <span className={`text-[15px] flex-shrink-0 w-5 text-center ${isActive ? 'text-white' : 'text-gray-400 group-hover:text-brand-500'}`}>{item.icon}</span>
+        {!collapsed && <span className="truncate">{item.label}</span>}
+        {collapsed && (
+          <span className="absolute left-full ml-2 px-2.5 py-1 bg-gray-900 text-white text-xs rounded-md whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity z-50 pointer-events-none shadow-lg">
+            {item.label}
+          </span>
+        )}
       </Link>
     );
   };
 
   return (
-    <aside className={`fixed left-0 top-0 h-full bg-white border-r border-gray-100 z-40 transition-all duration-300 flex flex-col ${collapsed ? 'w-[72px]' : 'w-64'}`}>
-      <div className={`flex items-center h-16 px-4 ${collapsed ? 'justify-center' : ''}`}>
-        <Link to="/" className="flex items-center gap-3">
-          <div className="w-9 h-9 bg-gradient-to-br from-teal-400 to-cyan-500 rounded-xl flex items-center justify-center shadow-lg shadow-teal-500/30">
-            <FaBoxes className="text-white text-sm" />
+    <aside className={`fixed left-0 top-0 h-full bg-white border-r border-gray-100 z-40 transition-all duration-200 flex flex-col ${collapsed ? 'w-[68px]' : 'w-[240px]'}`}>
+      {/* Logo */}
+      <div className={`flex items-center h-14 px-4 border-b border-gray-100 ${collapsed ? 'justify-center' : ''}`}>
+        <Link to="/" className="flex items-center gap-2.5">
+          <div className="w-8 h-8 bg-gradient-to-br from-brand-500 to-brand-700 rounded-lg flex items-center justify-center shadow-glow">
+            <FaBoxes className="text-white text-xs" />
           </div>
-          {!collapsed && <span className="text-lg font-bold text-gray-900">InventoryMS</span>}
+          {!collapsed && <span className="text-[15px] font-bold text-gray-900 tracking-tight">InventoryMS</span>}
         </Link>
       </div>
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto no-scrollbar">
+
+      {/* Navigation */}
+      <nav className="flex-1 px-2.5 py-3 space-y-0.5 overflow-y-auto no-scrollbar">
         {navItems.map((item) => <NavItem key={item.to} item={item} />)}
       </nav>
-      <div className="px-3 py-4 space-y-1 border-t border-gray-100">
+
+      {/* Bottom Section */}
+      <div className="px-2.5 pb-3 space-y-0.5 border-t border-gray-100 pt-3">
         {bottomItems.map((item) => <NavItem key={item.to} item={item} />)}
-        {!collapsed && (
-          <div className="mt-3 px-3 py-2.5 rounded-xl bg-gray-50">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-gradient-to-br from-teal-400 to-cyan-500 rounded-full flex items-center justify-center text-white text-xs font-bold">{(user?.fullName || user?.email || 'U')[0].toUpperCase()}</div>
+
+        {/* User Card */}
+        {!collapsed && user && (
+          <div className="mt-2 px-3 py-2.5 rounded-lg bg-gray-50 border border-gray-100">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 bg-gradient-to-br from-brand-400 to-brand-600 rounded-lg flex items-center justify-center text-white text-xs font-bold shadow-sm">
+                {(user.fullName || user.email || 'U')[0].toUpperCase()}
+              </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900 truncate">{user?.fullName || 'User'}</p>
-                <p className="text-xs text-gray-500 truncate">{user?.email}</p>
+                <p className="text-[13px] font-medium text-gray-900 truncate">{user.fullName || 'User'}</p>
+                <p className="text-[11px] text-gray-400 truncate">{user.email}</p>
               </div>
             </div>
           </div>
         )}
-        <button onClick={() => setCollapsed(!collapsed)} className="w-full flex items-center justify-center p-2 rounded-xl hover:bg-gray-100 transition text-gray-400 hover:text-gray-600">
-          {collapsed ? <FaChevronRight /> : <FaChevronLeft />}
+
+        {/* Collapse Toggle */}
+        <button
+          onClick={() => setCollapsed(!collapsed)}
+          className="w-full flex items-center justify-center p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors mt-1"
+        >
+          {collapsed ? <FaChevronRight className="text-xs" /> : <FaChevronLeft className="text-xs" />}
         </button>
       </div>
     </aside>
@@ -99,15 +120,29 @@ function Sidebar({ collapsed, setCollapsed }) {
 function Header() {
   const { user, logout } = useAuth();
   return (
-    <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-lg border-b border-gray-100">
-      <div className="flex items-center justify-end h-16 px-6">
-        <div className="flex items-center gap-4">
-          <div className="hidden sm:flex items-center gap-2 text-sm text-gray-600">
-            <div className="w-8 h-8 bg-gradient-to-br from-teal-400 to-cyan-500 rounded-full flex items-center justify-center text-white text-xs font-bold">{(user?.fullName || user?.email || 'U')[0].toUpperCase()}</div>
-            <span className="font-medium">{user?.fullName || user?.email}</span>
-          </div>
-          <button onClick={logout} className="flex items-center gap-2 px-3 py-2 text-sm text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition">
-            <FaSignOutAlt /><span className="hidden sm:inline">Logout</span>
+    <header className="sticky top-0 z-30 bg-white/70 backdrop-blur-xl border-b border-gray-100">
+      <div className="flex items-center justify-between h-14 px-6">
+        <div />
+        <div className="flex items-center gap-3">
+          {user && (
+            <div className="hidden sm:flex items-center gap-2.5">
+              <div className="w-8 h-8 bg-gradient-to-br from-brand-400 to-brand-600 rounded-lg flex items-center justify-center text-white text-xs font-bold">
+                {(user.fullName || user.email || 'U')[0].toUpperCase()}
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-900 leading-tight">{user.fullName || 'User'}</p>
+                <p className="text-[11px] text-gray-400">{user.role === 'org_admin' ? 'Admin' : user.role}</p>
+              </div>
+            </div>
+          )}
+          <div className="w-px h-6 bg-gray-200 hidden sm:block" />
+          <button
+            onClick={logout}
+            className="btn-ghost text-gray-400 hover:text-red-500 hover:bg-red-50"
+            title="Logout"
+          >
+            <FaSignOutAlt className="text-sm" />
+            <span className="hidden sm:inline text-sm">Logout</span>
           </button>
         </div>
       </div>
@@ -118,9 +153,9 @@ function Header() {
 function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-[#f8fafc]">
       <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
-      <div className={`transition-all duration-300 ${collapsed ? 'ml-[72px]' : 'ml-64'}`}>
+      <div className={`transition-all duration-200 ${collapsed ? 'ml-[68px]' : 'ml-[240px]'}`}>
         <Header />
         <main className="p-6 fade-in">
           <Routes>

@@ -38,7 +38,8 @@ function StockAdjustment() {
         getInventoryItems(),
         getStockAdjustments(),
       ]);
-      setItems(itemsRes.data);
+      const inventoryResult = itemsRes.data;
+      setItems(Array.isArray(inventoryResult) ? inventoryResult : inventoryResult.data || []);
       setAdjustments(adjRes.data);
     } catch (error) {
       toast.error('Failed to load data');
@@ -154,11 +155,10 @@ function StockAdjustment() {
                     key={r.value}
                     type="button"
                     onClick={() => setFormData({ ...formData, reason: r.value })}
-                    className={`p-2 rounded-lg border text-sm text-left transition ${
-                      formData.reason === r.value
+                    className={`p-2 rounded-lg border text-sm text-left transition ${formData.reason === r.value
                         ? 'border-blue-500 bg-blue-50 text-blue-700'
                         : 'border-gray-200 hover:border-gray-300'
-                    }`}
+                      }`}
                   >
                     <span className="mr-1">{r.icon}</span> {r.label}
                   </button>

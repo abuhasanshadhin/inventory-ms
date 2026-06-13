@@ -30,8 +30,9 @@ export default function BarcodePrinter() {
 
   const loadItems = async () => {
     try {
-      const res = await getInventoryItems();
-      setItems(res.data);
+      const res = await getInventoryItems({ limit: 999 });
+      const result = res.data;
+      setItems(Array.isArray(result) ? result : result.data || []);
     } catch (error) {
       toast.error('Failed to load items');
     } finally {
@@ -300,11 +301,10 @@ export default function BarcodePrinter() {
             <button
               onClick={handlePrint}
               disabled={selectedItems.length === 0}
-              className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm transition-all ${
-                selectedItems.length > 0
+              className={`w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm transition-all ${selectedItems.length > 0
                   ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/40'
                   : 'bg-gray-200 text-gray-400 cursor-not-allowed'
-              }`}
+                }`}
             >
               <FaPrint /> Print Labels ({labelList.length})
             </button>
@@ -324,70 +324,69 @@ export default function BarcodePrinter() {
               </button>
 
               <div className="overflow-hidden transition-all duration-300" style={{ maxHeight: settingsOpen ? '600px' : '0', opacity: settingsOpen ? 1 : 0 }}>
-              <div className="px-6 pb-6 pt-2 space-y-4 border-t border-gray-100">
-                <div>
-                  <label className="label">Label Size</label>
+                <div className="px-6 pb-6 pt-2 space-y-4 border-t border-gray-100">
+                  <div>
+                    <label className="label">Label Size</label>
+                    <div className="space-y-2">
+                      {LABEL_SIZES.map((s) => (
+                        <label
+                          key={s.key}
+                          className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition ${labelSize === s.key
+                              ? 'border-teal-500 bg-teal-50'
+                              : 'border-gray-200 hover:border-gray-300'
+                            }`}
+                        >
+                          <input
+                            type="radio"
+                            name="labelSize"
+                            value={s.key}
+                            checked={labelSize === s.key}
+                            onChange={() => setLabelSize(s.key)}
+                            className="text-teal-500 focus:ring-teal-500"
+                          />
+                          <div>
+                            <p className="text-sm font-medium text-gray-900">{s.label}</p>
+                            <p className="text-xs text-gray-500">{s.desc}</p>
+                          </div>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="label">Copies of Each Label</label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="50"
+                      value={copies}
+                      onChange={(e) => setCopies(Math.max(1, parseInt(e.target.value) || 1))}
+                      className="input-field"
+                    />
+                  </div>
+
                   <div className="space-y-2">
-                    {LABEL_SIZES.map((s) => (
-                      <label
-                        key={s.key}
-                        className={`flex items-center gap-3 p-3 rounded-xl border-2 cursor-pointer transition ${
-                          labelSize === s.key
-                            ? 'border-teal-500 bg-teal-50'
-                            : 'border-gray-200 hover:border-gray-300'
-                        }`}
-                      >
-                        <input
-                          type="radio"
-                          name="labelSize"
-                          value={s.key}
-                          checked={labelSize === s.key}
-                          onChange={() => setLabelSize(s.key)}
-                          className="text-teal-500 focus:ring-teal-500"
-                        />
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">{s.label}</p>
-                          <p className="text-xs text-gray-500">{s.desc}</p>
-                        </div>
-                      </label>
-                    ))}
+                    <label className="label">Display Options</label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={showPrice}
+                        onChange={(e) => setShowPrice(e.target.checked)}
+                        className="rounded text-teal-500 focus:ring-teal-500"
+                      />
+                      <span className="text-sm text-gray-700">Show Price</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={showSku}
+                        onChange={(e) => setShowSku(e.target.checked)}
+                        className="rounded text-teal-500 focus:ring-teal-500"
+                      />
+                      <span className="text-sm text-gray-700">Show SKU</span>
+                    </label>
                   </div>
                 </div>
-
-                <div>
-                  <label className="label">Copies of Each Label</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="50"
-                    value={copies}
-                    onChange={(e) => setCopies(Math.max(1, parseInt(e.target.value) || 1))}
-                    className="input-field"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="label">Display Options</label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={showPrice}
-                      onChange={(e) => setShowPrice(e.target.checked)}
-                      className="rounded text-teal-500 focus:ring-teal-500"
-                    />
-                    <span className="text-sm text-gray-700">Show Price</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={showSku}
-                      onChange={(e) => setShowSku(e.target.checked)}
-                      className="rounded text-teal-500 focus:ring-teal-500"
-                    />
-                    <span className="text-sm text-gray-700">Show SKU</span>
-                  </label>
-                </div>
-              </div>
               </div>
             </div>
 

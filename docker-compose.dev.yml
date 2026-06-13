@@ -1,6 +1,7 @@
 # ─── Development Compose ───
 # Usage: docker compose -f docker-compose.dev.yml up --build
 #
+# Copy .env.example to .env and adjust if needed.
 # - Backend: NestJS with hot-reload (source mounted as volume)
 # - Frontend: React dev server with hot-reload (source mounted as volume)
 # - PostgreSQL: Database
@@ -13,11 +14,11 @@ services:
     container_name: inventory-db-dev
     restart: unless-stopped
     ports:
-      - "5433:5432"
+      - "${DB_HOST_PORT:-5433}:5432"
     environment:
-      POSTGRES_DB: inventory
-      POSTGRES_USER: inventory
-      POSTGRES_PASSWORD: inventory
+      POSTGRES_DB: ${DB_NAME:-inventory}
+      POSTGRES_USER: ${DB_USERNAME:-inventory}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-inventory}
     volumes:
       - postgres-data:/var/lib/postgresql/data
 
@@ -28,15 +29,19 @@ services:
     container_name: inventory-backend-dev
     restart: unless-stopped
     ports:
-      - "3001:3001"
+      - "${PORT:-3001}:3001"
     environment:
       - PORT=3001
       - NODE_ENV=development
       - DB_HOST=db
       - DB_PORT=5432
-      - DB_USERNAME=inventory
-      - DB_PASSWORD=inventory
-      - DB_NAME=inventory
+      - DB_USERNAME=${DB_USERNAME:-inventory}
+      - DB_PASSWORD=${DB_PASSWORD:-inventory}
+      - DB_NAME=${DB_NAME:-inventory}
+      - JWT_SECRET=${JWT_SECRET:-dev-secret-key-change-in-production}
+      - JWT_EXPIRY=${JWT_EXPIRY:-24h}
+      - APP_URL=${APP_URL:-http://localhost:3001}
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://localhost:3000}
     depends_on:
       - db
     volumes:
@@ -56,9 +61,10 @@ services:
     container_name: inventory-frontend-dev
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${FRONTEND_PORT:-3000}:3000"
     environment:
-      - REACT_APP_API_URL=http://localhost:3001/api
+      - REACT_APP_API_URL=http://localhost:${PORT:-3001}/api
+      - REACT_APP_SHOW_DEMO_CREDENTIALS=${SHOW_DEMO_CREDENTIALS:-true}
     volumes:
       # Mount source code for hot-reload
       - ./frontend/src:/app/src

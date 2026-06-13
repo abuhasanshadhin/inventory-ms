@@ -18,7 +18,18 @@ export class InventoryService {
     search?: string;
     categoryId?: number;
     status?: string;
-  }): Promise<InventoryItem[]> {
+    page?: number;
+    limit?: number;
+  }): Promise<{
+    data: InventoryItem[];
+    total: number;
+    page: number;
+    totalPages: number;
+  }> {
+    const page = query?.page || 1;
+    const limit = query?.limit || 20;
+    const skip = (page - 1) * limit;
+
     const qb = this.inventoryRepository
       .createQueryBuilder("item")
       .leftJoinAndSelect("item.category", "category")
@@ -41,7 +52,10 @@ export class InventoryService {
       qb.andWhere("item.status = :status", { status: query.status });
     }
 
-    return qb.getMany();
+    const total = await qb.getCount();
+    const data = await qb.skip(skip).take(limit).getMany();
+
+    return { data, total, page, totalPages: Math.ceil(total / limit) };
   }
 
   async findOne(id: number): Promise<InventoryItem> {

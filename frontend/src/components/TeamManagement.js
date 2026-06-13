@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { getTeamMembers, inviteTeamMember, updateMemberRole, updateOrganization, getOrganization, getSubscriptionPlans, removeMember, updateOrgPlan } from '../services/api';
+import { getTeamMembers, inviteTeamMember, updateMemberRole, updateOrganization, getOrganization, getSubscriptionPlans, removeMember, updateOrgPlan, getEnabledGateways, simulatePayment, getActiveSubscription } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
-import { FaUsers, FaEdit, FaSave, FaUserPlus, FaUserShield, FaUser, FaTrash, FaTimes, FaCrown, FaCheck, FaArrowUp, FaExclamationTriangle } from 'react-icons/fa';
+import { FaUsers, FaEdit, FaSave, FaUserPlus, FaUserShield, FaUser, FaTrash, FaTimes, FaCrown, FaCheck, FaArrowUp, FaExclamationTriangle, FaCreditCard } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 
 function TeamManagement() {
@@ -15,6 +15,11 @@ function TeamManagement() {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [inviteForm, setInviteForm] = useState({ email: '', fullName: '', role: 'staff' });
   const [inviting, setInviting] = useState(false);
+  const [gateways, setGateways] = useState([]);
+  const [showCheckoutModal, setShowCheckoutModal] = useState(false);
+  const [checkoutPlan, setCheckoutPlan] = useState(null);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [billingCycle, setBillingCycle] = useState('monthly');
 
   useEffect(() => { loadData(); }, []);
 
@@ -22,15 +27,17 @@ function TeamManagement() {
     try {
       setLoading(true);
       if (user?.organizationId) {
-        const [membersRes, orgRes, plansRes] = await Promise.all([
+        const [membersRes, orgRes, plansRes, gatewaysRes] = await Promise.all([
           getTeamMembers(user.organizationId),
           getOrganization(user.organizationId),
           getSubscriptionPlans(),
+          getEnabledGateways(),
         ]);
         setMembers(membersRes.data);
         setOrg(orgRes.data);
         setPlans(plansRes.data);
         setEditOrg(orgRes.data);
+        setGateways(gatewaysRes.data);
       }
     } catch (error) {
       console.error(error);
@@ -93,16 +100,45 @@ function TeamManagement() {
   const handleChangePlan = async (planSlug) => {
     if (org?.planSlug === planSlug) return;
     const plan = plans.find(p => p.slug === planSlug);
-    const confirmMsg = plan?.priceMonthly > 0
-      ? `Upgrade to ${plan.name} ($${plan.priceMonthly}/mo)?`
-      : `Downgrade to ${plan.name}? Some features may become unavailable.`;
-    if (!window.confirm(confirmMsg)) return;
+    if (!plan) return;
+
+    // Free plan — apply directly
+    if (plan.priceMonthly === 0) {
+      if (!window.confirm('Downgrade to Free? Some features may become unavailable.')) return;
+      try {
+        await updateOrgPlan(user.organizationId, planSlug);
+        toast.success('Plan changed to Free');
+        loadData();
+      } catch (error) {
+        toast.error('Failed to change plan');
+      }
+      return;
+    }
+
+    // Paid plan — open checkout modal
+    setCheckoutPlan(plan);
+    setBillingCycle('monthly');
+    setShowCheckoutModal(true);
+  };
+
+  const handleCheckout = async (gatewaySlug) => {
+    if (!checkoutPlan) return;
+    setCheckoutLoading(true);
     try {
-      await updateOrgPlan(user.organizationId, planSlug);
-      toast.success(`Plan changed to ${plan.name}`);
+      // In demo mode (no real gateway keys), simulate the payment
+      await simulatePayment({
+        planSlug: checkoutPlan.slug,
+        billingCycle,
+        gatewaySlug,
+      });
+      toast.success(`Upgraded to ${checkoutPlan.name}!`);
+      setShowCheckoutModal(false);
+      setCheckoutPlan(null);
       loadData();
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to change plan');
+      toast.error(error.response?.data?.message || 'Payment failed');
+    } finally {
+      setCheckoutLoading(false);
     }
   };
 
@@ -400,6 +436,96 @@ function TeamManagement() {
                   </div>
                 </form>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─── Checkout Modal ─── */}
+      {showCheckoutModal && checkoutPlan && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => { setShowCheckoutModal(false); setCheckoutPlan(null); }}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center p-6 pb-4 sticky top-0 bg-white rounded-t-2xl z-10">
+              <h2 className="text-xl font-semibold">Subscribe to {checkoutPlan.name}</h2>
+              <button onClick={() => { setShowCheckoutModal(false); setCheckoutPlan(null); }} className="p-2 hover:bg-gray-100 rounded-lg transition">
+                <FaTimes className="text-gray-500" />
+              </button>
+            </div>
+            <div className="px-6 pb-6">
+              {/* Billing Cycle */}
+              <div className="mb-6">
+                <label className="label">Billing Cycle</label>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setBillingCycle('monthly')}
+                    className={`flex-1 py-3 rounded-lg border-2 text-sm font-medium transition ${billingCycle === 'monthly' ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                      }`}
+                  >
+                    <span className="block text-lg font-bold">${checkoutPlan.priceMonthly}</span>
+                    <span className="text-xs text-gray-500">/month</span>
+                  </button>
+                  <button
+                    onClick={() => setBillingCycle('yearly')}
+                    className={`flex-1 py-3 rounded-lg border-2 text-sm font-medium transition relative ${billingCycle === 'yearly' ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-gray-200 text-gray-600 hover:border-gray-300'
+                      }`}
+                  >
+                    <span className="absolute -top-2.5 right-2 px-2 py-0.5 bg-green-100 text-green-700 text-[10px] font-bold rounded-full">
+                      Save {Math.round((1 - checkoutPlan.priceYearly / (checkoutPlan.priceMonthly * 12)) * 100)}%
+                    </span>
+                    <span className="block text-lg font-bold">${checkoutPlan.priceYearly}</span>
+                    <span className="text-xs text-gray-500">/year</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Order Summary */}
+              <div className="bg-gray-50 rounded-xl p-4 mb-6">
+                <h3 className="font-semibold text-sm text-gray-700 mb-3">Order Summary</h3>
+                <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">{checkoutPlan.name} Plan ({billingCycle})</span>
+                    <span className="font-medium">${billingCycle === 'yearly' ? checkoutPlan.priceYearly : checkoutPlan.priceMonthly}</span>
+                  </div>
+                  <div className="border-t border-gray-200 pt-2 flex justify-between text-sm font-bold">
+                    <span>Total</span>
+                    <span>${billingCycle === 'yearly' ? checkoutPlan.priceYearly : checkoutPlan.priceMonthly}/{billingCycle === 'yearly' ? 'year' : 'month'}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Payment Gateways */}
+              <div className="mb-4">
+                <label className="label">Select Payment Method</label>
+                {gateways.length === 0 ? (
+                  <p className="text-sm text-gray-500 py-4 text-center">No payment methods available</p>
+                ) : (
+                  <div className="space-y-2">
+                    {gateways.map(gw => (
+                      <button
+                        key={gw.slug}
+                        onClick={() => handleCheckout(gw.slug)}
+                        disabled={checkoutLoading}
+                        className="w-full flex items-center gap-4 p-4 rounded-xl border-2 border-gray-200 hover:border-brand-300 hover:bg-brand-50 transition-all text-left disabled:opacity-50"
+                      >
+                        <div className="w-10 h-10 bg-brand-50 rounded-lg flex items-center justify-center">
+                          <FaCreditCard className="text-brand-600" />
+                        </div>
+                        <div className="flex-1">
+                          <div className="font-semibold text-gray-900">{gw.name}</div>
+                          <div className="text-xs text-gray-500">{gw.description}</div>
+                        </div>
+                        {checkoutLoading && (
+                          <div className="w-5 h-5 border-2 border-brand-200 border-t-brand-600 rounded-full animate-spin" />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <p className="text-xs text-gray-400 text-center">
+                By subscribing, you agree to our terms of service. You can cancel anytime.
+              </p>
             </div>
           </div>
         </div>

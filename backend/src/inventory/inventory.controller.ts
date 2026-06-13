@@ -39,16 +39,20 @@ export class InventoryController {
     @Query("search") search?: string,
     @Query("categoryId") categoryId?: string,
     @Query("status") status?: string,
+    @Query("page") page?: string,
+    @Query("limit") limit?: string,
   ) {
-    const items = await this.inventoryService.findAll({
+    const result = await this.inventoryService.findAll({
       search,
       categoryId: categoryId ? parseInt(categoryId) : undefined,
       status,
+      page: page ? parseInt(page) : undefined,
+      limit: limit ? parseInt(limit) : undefined,
     });
 
     // Enrich each item with batch cost info
     const enrichedItems = await Promise.all(
-      items.map(async (item) => {
+      result.data.map(async (item) => {
         const batchSummary = await this.batchService.getBatchSummary(item.id);
         return {
           ...item,
@@ -63,7 +67,7 @@ export class InventoryController {
       }),
     );
 
-    return enrichedItems;
+    return { ...result, data: enrichedItems };
   }
 
   @Get("stats")

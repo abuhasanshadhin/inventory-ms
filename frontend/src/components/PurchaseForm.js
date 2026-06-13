@@ -31,8 +31,8 @@ function PurchaseForm() {
   // Update purchase price when item or variation changes
   useEffect(() => {
     if (selectedVariation) {
-      setPurchasePrice(selectedVariation.costPrice != null && Number(selectedVariation.costPrice) > 0 
-        ? Number(selectedVariation.costPrice).toString() 
+      setPurchasePrice(selectedVariation.costPrice != null && Number(selectedVariation.costPrice) > 0
+        ? Number(selectedVariation.costPrice).toString()
         : (selectedItem?.lastPurchasePrice ? Number(selectedItem.lastPurchasePrice).toString() : ''));
     } else if (selectedItem) {
       setPurchasePrice(selectedItem.lastPurchasePrice ? Number(selectedItem.lastPurchasePrice).toString() : Number(selectedItem.price).toString());
@@ -47,7 +47,8 @@ function PurchaseForm() {
       const [itemsRes] = await Promise.all([
         getInventoryItems(),
       ]);
-      setInventoryItems(itemsRes.data);
+      const inventoryResult = itemsRes.data;
+      setInventoryItems(Array.isArray(inventoryResult) ? inventoryResult : inventoryResult.data || []);
     } catch (error) {
       toast.error('Failed to load data');
     } finally {
@@ -87,8 +88,8 @@ function PurchaseForm() {
     const existingItem = cart.find(c => c.cartKey === cartKey);
     if (existingItem) {
       const newQty = existingItem.quantity + quantity;
-      setCart(cart.map(c => 
-        c.cartKey === cartKey 
+      setCart(cart.map(c =>
+        c.cartKey === cartKey
           ? { ...c, quantity: newQty, unitPrice: price, totalPrice: newQty * price }
           : c
       ));
@@ -119,8 +120,8 @@ function PurchaseForm() {
       return;
     }
 
-    setCart(cart.map(c => 
-      c.cartKey === cartKey 
+    setCart(cart.map(c =>
+      c.cartKey === cartKey
         ? { ...c, quantity: newQuantity, totalPrice: newQuantity * c.unitPrice }
         : c
     ));
@@ -130,8 +131,8 @@ function PurchaseForm() {
     const price = parseFloat(newPrice);
     if (isNaN(price) || price < 0) return;
 
-    setCart(cart.map(c => 
-      c.cartKey === cartKey 
+    setCart(cart.map(c =>
+      c.cartKey === cartKey
         ? { ...c, unitPrice: price, totalPrice: c.quantity * price }
         : c
     ));
@@ -147,7 +148,7 @@ function PurchaseForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (cart.length === 0) {
       toast.error('Please add items to purchase order');
       return;
@@ -165,7 +166,7 @@ function PurchaseForm() {
         supplierId: selectedSupplier || undefined,
         notes,
       });
-      
+
       toast.success('Purchase order created! Stock has been updated.');
       navigate('/purchases');
     } catch (error) {
@@ -202,7 +203,7 @@ function PurchaseForm() {
             <h2 className="text-xl font-semibold mb-4 flex items-center">
               <FaTruck className="mr-2 text-blue-600" /> Select Items to Purchase
             </h2>
-            
+
             <div className="mb-4">
               <label className="block text-sm font-medium text-gray-700 mb-1">Vendor/Supplier</label>
               <SearchableDropdown
@@ -365,7 +366,7 @@ function PurchaseForm() {
         <div>
           <div className="card sticky top-6">
             <h2 className="text-xl font-semibold mb-4">Purchase Summary</h2>
-            
+
             <div className="space-y-3 mb-6">
               <div className="flex justify-between py-2 border-b">
                 <span className="text-gray-600">Items</span>

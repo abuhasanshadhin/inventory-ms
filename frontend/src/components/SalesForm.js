@@ -50,7 +50,9 @@ function SalesForm() {
         getInventoryItems(),
         getCustomers(),
       ]);
-      setInventoryItems(itemsRes.data.filter(item => item.quantity > 0));
+      const inventoryResult = itemsRes.data;
+      const inventoryList = Array.isArray(inventoryResult) ? inventoryResult : inventoryResult.data || [];
+      setInventoryItems(inventoryList.filter(item => item.quantity > 0));
       setCustomers(customersRes.data);
     } catch (error) {
       toast.error('Failed to load data');
@@ -382,7 +384,7 @@ function SalesForm() {
                     Walk-in
                   </button>
                 </div>
-                
+
                 {/* Customer Dropdown */}
                 {showCustomerDropdown && customers.length > 0 && (
                   <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-48 overflow-y-auto">
@@ -399,7 +401,7 @@ function SalesForm() {
                   </div>
                 )}
               </div>
-              
+
               {/* New Customer Fields (if typing new name) */}
               {!selectedCustomer && customerSearch && !showCustomerDropdown && (
                 <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -419,7 +421,7 @@ function SalesForm() {
                   />
                 </div>
               )}
-              
+
               {/* Selected Customer Badge */}
               {selectedCustomer && (
                 <div className="mt-2 inline-flex items-center gap-2 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">

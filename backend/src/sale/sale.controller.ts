@@ -5,6 +5,7 @@ import {
   Put,
   Body,
   Param,
+  Query,
   ParseIntPipe,
   UseGuards,
   Request,
@@ -21,8 +22,11 @@ export class SaleController {
   constructor(private readonly saleService: SaleService) {}
 
   @Get()
-  findAll() {
-    return this.saleService.findAll();
+  findAll(@Query("page") page?: string, @Query("limit") limit?: string) {
+    return this.saleService.findAll({
+      page: page ? parseInt(page) : undefined,
+      limit: limit ? parseInt(limit) : undefined,
+    });
   }
 
   @Get("stats")

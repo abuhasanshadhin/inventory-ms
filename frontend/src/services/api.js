@@ -20,6 +20,7 @@ api.interceptors.request.use((config) => {
 
 // Inventory Items
 export const getInventoryItems = (params) => api.get('/inventory', { params });
+export const getInventoryItemsPaginated = (params) => api.get('/inventory', { params: { ...params } });
 export const getInventoryItem = (id) => api.get(`/inventory/${id}`);
 export const getInventoryBatches = (id) => api.get(`/inventory/${id}/batches`);
 export const createInventoryItem = (data) => api.post('/inventory', data);
@@ -63,7 +64,7 @@ export const updatePurchaseStatus = (id, status) => api.put(`/purchases/${id}/st
 export const getPurchaseStats = () => api.get('/purchases/stats');
 
 // Sales (Stock OUT)
-export const getSales = () => api.get('/sales');
+export const getSales = (params) => api.get('/sales', { params });
 export const getSale = (id) => api.get(`/sales/${id}`);
 export const createSale = (data) => api.post('/sales', data);
 export const updateSaleStatus = (id, status) => api.put(`/sales/${id}/status`, { status });
@@ -91,5 +92,15 @@ export const removeMember = (orgId, userId) => api.delete(`/organizations/${orgI
 
 // Auth extras
 export const checkOrganization = () => api.get('/auth/check-organization');
+
+// Payments & Gateways
+export const getPaymentGateways = () => api.get('/payments/gateways');
+export const getEnabledGateways = () => api.get('/payments/gateways/enabled');
+export const togglePaymentGateway = (slug, isEnabled) => api.put(`/payments/gateways/${slug}/toggle`, { isEnabled });
+export const updatePaymentGateway = (slug, data) => api.put(`/payments/gateways/${slug}`, data);
+export const createCheckout = (data) => api.post('/payments/checkout', data);
+export const simulatePayment = (data) => api.post('/payments/demo-checkout', data);
+export const getOrgSubscriptions = () => api.get('/payments/subscriptions');
+export const getActiveSubscription = () => api.get('/payments/subscriptions/active');
 
 export default api;

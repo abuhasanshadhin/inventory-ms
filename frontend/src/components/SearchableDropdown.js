@@ -37,7 +37,8 @@ function SearchableDropdown({
     setLoading(true);
     try {
       const res = await fetchFn(searchTerm || undefined);
-      setOptions(res.data || []);
+      const result = res.data;
+      setOptions(Array.isArray(result) ? result : result.data || []);
     } catch (error) {
       console.error('Failed to fetch options:', error);
       setOptions([]);
@@ -139,9 +140,8 @@ function SearchableDropdown({
             <div
               key={getOptionValue(option)}
               onClick={() => handleSelect(option)}
-              className={`px-4 py-2 cursor-pointer hover:bg-blue-50 border-b border-gray-100 last:border-0 ${
-                value === getOptionValue(option) ? 'bg-blue-50' : ''
-              }`}
+              className={`px-4 py-2 cursor-pointer hover:bg-blue-50 border-b border-gray-100 last:border-0 ${value === getOptionValue(option) ? 'bg-blue-50' : ''
+                }`}
             >
               <p className="font-medium text-sm">{getOptionLabel(option)}</p>
               {option.email && (

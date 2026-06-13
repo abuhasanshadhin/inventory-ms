@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { getInventoryItems, deleteInventoryItem, getCategories } from '../services/api';
 import { FaEdit, FaTrash, FaSearch, FaPlus, FaFilter, FaBoxes } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import SearchableDropdown from './SearchableDropdown';
 import Pagination from './Pagination';
+import { TableSkeleton } from './Skeleton';
+import InventoryForm from './InventoryForm';
 
 const PAGE_SIZE = 20;
 
@@ -17,6 +18,8 @@ function InventoryList() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+  const [showForm, setShowForm] = useState(false);
+  const [editingItemId, setEditingItemId] = useState(null);
 
   useEffect(() => { loadData(); }, [page]);
 
@@ -73,8 +76,17 @@ function InventoryList() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="w-8 h-8 border-3 border-brand-200 border-t-brand-600 rounded-full animate-spin" />
+      <div>
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <div className="h-8 w-40 bg-gray-200 rounded animate-pulse mb-2" />
+            <div className="h-4 w-48 bg-gray-100 rounded animate-pulse" />
+          </div>
+        </div>
+        <div className="card mb-4">
+          <div className="h-10 w-full bg-gray-100 rounded-lg animate-pulse" />
+        </div>
+        <TableSkeleton rows={10} cols={10} />
       </div>
     );
   }
@@ -87,9 +99,9 @@ function InventoryList() {
           <h1 className="page-title">Inventory</h1>
           <p className="page-subtitle">{totalItems} items in your inventory</p>
         </div>
-        <Link to="/inventory/new" className="btn-primary">
+        <button onClick={() => { setEditingItemId(null); setShowForm(true); }} className="btn-primary">
           <FaPlus className="text-xs" /> Add Item
-        </Link>
+        </button>
       </div>
 
       {/* Search and Filters */}
@@ -154,6 +166,7 @@ function InventoryList() {
                 <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Item</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">SKU</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Category</th>
+                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Subcategory</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Cost</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Price</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Margin</th>
@@ -166,12 +179,12 @@ function InventoryList() {
             <tbody>
               {items.length === 0 ? (
                 <tr>
-                  <td colSpan="10" className="px-5 py-16 text-center">
+                  <td colSpan="11" className="px-5 py-16 text-center">
                     <FaBoxes className="text-4xl text-gray-200 mx-auto mb-3" />
                     <p className="text-sm font-medium text-gray-400">No inventory items found</p>
-                    <Link to="/inventory/new" className="text-brand-600 hover:text-brand-700 text-sm font-medium mt-1 inline-block">
+                    <button onClick={() => { setEditingItemId(null); setShowForm(true); }} className="text-brand-600 hover:text-brand-700 text-sm font-medium mt-1 inline-block">
                       Add your first item
-                    </Link>
+                    </button>
                   </td>
                 </tr>
               ) : (
@@ -209,6 +222,7 @@ function InventoryList() {
                         <span className="text-xs font-mono text-gray-500 bg-gray-100 px-2 py-0.5 rounded">{item.sku}</span>
                       </td>
                       <td className="px-5 py-3.5 text-sm text-gray-500">{item.category?.name || '—'}</td>
+                      <td className="px-5 py-3.5 text-sm text-gray-500">{item.subcategory?.name || '—'}</td>
                       <td className="px-5 py-3.5">
                         {item.batchInfo?.batchCount > 0 ? (
                           <div>
@@ -238,13 +252,13 @@ function InventoryList() {
                       <td className={`px-5 py-3.5 text-sm ${stock.class}`}>{stock.text}</td>
                       <td className="px-5 py-3.5 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <Link
-                            to={`/inventory/edit/${item.id}`}
+                          <button
+                            onClick={() => { setEditingItemId(item.id); setShowForm(true); }}
                             className="p-1.5 text-gray-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition"
                             title="Edit"
                           >
                             <FaEdit className="text-sm" />
-                          </Link>
+                          </button>
                           <button
                             onClick={() => handleDelete(item.id, item.name)}
                             className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
@@ -269,6 +283,17 @@ function InventoryList() {
           onPageChange={(p) => setPage(p)}
         />
       </div>
+
+      {/* Inventory Form Modal */}
+      <InventoryForm
+        isOpen={showForm}
+        onClose={(saved) => {
+          setShowForm(false);
+          setEditingItemId(null);
+          if (saved) loadData();
+        }}
+        itemId={editingItemId}
+      />
     </div>
   );
 }

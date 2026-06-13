@@ -37,7 +37,9 @@ export const deleteItemVariation = (variationId) => api.delete(`/inventory/varia
 
 // Categories
 export const getCategories = (params) => api.get('/categories', { params });
+export const getCategoriesFlat = (params) => api.get('/categories', { params: { ...params, flat: 'true' } });
 export const getCategory = (id) => api.get(`/categories/${id}`);
+export const getCategoryChildren = (parentId) => api.get(`/categories/${parentId}/children`);
 export const createCategory = (data) => api.post('/categories', data);
 export const updateCategory = (id, data) => api.put(`/categories/${id}`, data);
 export const deleteCategory = (id) => api.delete(`/categories/${id}`);

@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import InvoicePrint from './InvoicePrint';
 import SaleDetailModal from './SaleDetailModal';
 import Pagination from './Pagination';
+import { TableSkeleton } from './Skeleton';
 
 const PAGE_SIZE = 10;
 
@@ -69,8 +70,14 @@ function SalesList() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="w-8 h-8 border-3 border-brand-200 border-t-brand-600 rounded-full animate-spin" />
+      <div>
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <div className="h-8 w-32 bg-gray-200 rounded animate-pulse mb-2" />
+            <div className="h-4 w-40 bg-gray-100 rounded animate-pulse" />
+          </div>
+        </div>
+        <TableSkeleton rows={10} cols={8} />
       </div>
     );
   }

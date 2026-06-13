@@ -1,4 +1,10 @@
-import { IsString, IsNumber, IsOptional, IsPositive, Min } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  IsOptional,
+  IsPositive,
+  Min,
+} from "class-validator";
 
 export class CreateInventoryItemDto {
   @IsString()
@@ -32,6 +38,10 @@ export class CreateInventoryItemDto {
   @IsNumber()
   @IsOptional()
   categoryId?: number;
+
+  @IsNumber()
+  @IsOptional()
+  subcategoryId?: number;
 
   @IsNumber()
   @IsOptional()
@@ -72,6 +82,10 @@ export class UpdateInventoryItemDto {
   @IsNumber()
   @IsOptional()
   categoryId?: number;
+
+  @IsNumber()
+  @IsOptional()
+  subcategoryId?: number;
 
   @IsNumber()
   @IsOptional()

@@ -21,13 +21,26 @@ export class CategoryController {
   constructor(private readonly categoryService: CategoryService) {}
 
   @Get()
-  findAll(@Query("search") search?: string) {
+  findAll(@Query("search") search?: string, @Query("flat") flat?: string) {
+    if (flat === "true") {
+      return this.categoryService.findAllFlat(search);
+    }
     return this.categoryService.findAll(search);
+  }
+
+  @Get("flat")
+  findAllFlat(@Query("search") search?: string) {
+    return this.categoryService.findAllFlat(search);
   }
 
   @Get(":id")
   findOne(@Param("id", ParseIntPipe) id: number) {
     return this.categoryService.findOne(id);
+  }
+
+  @Get(":id/children")
+  findChildren(@Param("id", ParseIntPipe) id: number) {
+    return this.categoryService.findChildren(id);
   }
 
   @Post()

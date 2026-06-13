@@ -38,6 +38,7 @@ export class InventoryController {
   async findAll(
     @Query("search") search?: string,
     @Query("categoryId") categoryId?: string,
+    @Query("subcategoryId") subcategoryId?: string,
     @Query("status") status?: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
@@ -45,6 +46,7 @@ export class InventoryController {
     const result = await this.inventoryService.findAll({
       search,
       categoryId: categoryId ? parseInt(categoryId) : undefined,
+      subcategoryId: subcategoryId ? parseInt(subcategoryId) : undefined,
       status,
       page: page ? parseInt(page) : undefined,
       limit: limit ? parseInt(limit) : undefined,

@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { getSuppliers, createSupplier, updateSupplier, deleteSupplier } from '../services/api';
-import { FaEdit, FaTrash, FaPlus, FaSave, FaTimes, FaTruck } from 'react-icons/fa';
+import { FaEdit, FaTrash, FaPlus, FaTruck } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import { TableSkeleton } from './Skeleton';
+import Modal from './Modal';
 
 function SupplierList() {
   const [suppliers, setSuppliers] = useState([]);
@@ -84,8 +86,14 @@ function SupplierList() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="w-8 h-8 border-3 border-brand-200 border-t-brand-600 rounded-full animate-spin" />
+      <div>
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <div className="h-8 w-40 bg-gray-200 rounded animate-pulse mb-2" />
+            <div className="h-4 w-32 bg-gray-100 rounded animate-pulse" />
+          </div>
+        </div>
+        <TableSkeleton rows={10} cols={6} />
       </div>
     );
   }
@@ -102,42 +110,39 @@ function SupplierList() {
         </button>
       </div>
 
-      {/* Add/Edit Form */}
-      {showForm && (
-        <div className="card mb-4">
-          <h2 className="text-sm font-semibold text-gray-900 mb-4">{editingId ? 'Edit Supplier' : 'Add New Supplier'}</h2>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="label">Supplier Name *</label>
-                <input type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required className="input-field" placeholder="Enter supplier name" />
-              </div>
-              <div>
-                <label className="label">Contact Person</label>
-                <input type="text" value={formData.contactPerson} onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })} className="input-field" placeholder="Enter contact person" />
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="label">Email</label>
-                <input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} className="input-field" placeholder="Enter email" />
-              </div>
-              <div>
-                <label className="label">Phone</label>
-                <input type="text" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} className="input-field" placeholder="Enter phone number" />
-              </div>
+      {/* Add/Edit Form Modal */}
+      <Modal isOpen={showForm} onClose={resetForm} title={editingId ? 'Edit Supplier' : 'Add New Supplier'}>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="label">Supplier Name *</label>
+              <input type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} required className="input-field" placeholder="Enter supplier name" />
             </div>
             <div>
-              <label className="label">Address</label>
-              <textarea value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} rows="2" className="input-field" placeholder="Enter address" />
+              <label className="label">Contact Person</label>
+              <input type="text" value={formData.contactPerson} onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })} className="input-field" placeholder="Enter contact person" />
             </div>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={resetForm} className="btn-secondary">Cancel</button>
-              <button type="submit" className="btn-primary">{editingId ? 'Update' : 'Create'}</button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="label">Email</label>
+              <input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} className="input-field" placeholder="Enter email" />
             </div>
-          </form>
-        </div>
-      )}
+            <div>
+              <label className="label">Phone</label>
+              <input type="text" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} className="input-field" placeholder="Enter phone number" />
+            </div>
+          </div>
+          <div>
+            <label className="label">Address</label>
+            <textarea value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} rows="2" className="input-field" placeholder="Enter address" />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={resetForm} className="btn-secondary">Cancel</button>
+            <button type="submit" className="btn-primary">{editingId ? 'Update' : 'Create'}</button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Suppliers Table */}
       <div className="table-container">

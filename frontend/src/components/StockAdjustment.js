@@ -3,6 +3,7 @@ import { getInventoryItems, getStockAdjustments, createStockAdjustment } from '.
 import { FaPlus, FaMinus, FaHistory, FaExclamationTriangle } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import SearchableDropdown from './SearchableDropdown';
+import Modal from './Modal';
 
 function StockAdjustment() {
   const [items, setItems] = useState([]);
@@ -95,8 +96,21 @@ function StockAdjustment() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div>
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <div className="h-8 w-48 bg-gray-200 rounded animate-pulse mb-2" />
+            <div className="h-4 w-56 bg-gray-100 rounded animate-pulse" />
+          </div>
+        </div>
+        <div className="table-container">
+          <div className="overflow-x-auto">
+            <table className="min-w-full">
+              <thead className="table-header"><tr>{[1, 2, 3, 4, 5, 6, 7, 8].map(i => <th key={i} className="px-5 py-3"><div className="h-3 w-16 bg-gray-200 rounded animate-pulse" /></th>)}</tr></thead>
+              <tbody>{[1, 2, 3, 4, 5].map(i => <tr key={i} className="table-row">{[1, 2, 3, 4, 5, 6, 7, 8].map(j => <td key={j} className="px-5 py-3.5"><div className="h-4 w-20 bg-gray-200 rounded animate-pulse" /></td>)}</tr>)}</tbody>
+            </table>
+          </div>
+        </div>
       </div>
     );
   }
@@ -113,103 +127,100 @@ function StockAdjustment() {
         </button>
       </div>
 
-      {/* Adjustment Form */}
-      {showForm && (
-        <div className="card mb-6">
-          <h2 className="text-xl font-semibold mb-4">New Stock Adjustment</h2>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="label">Product *</label>
-                <SearchableDropdown
-                  fetchFn={(search) => getInventoryItems(search ? { search } : undefined)}
-                  value={formData.inventoryItemId ? parseInt(formData.inventoryItemId) : null}
-                  onChange={(val) => setFormData({ ...formData, inventoryItemId: val?.toString() || '' })}
-                  placeholder="Search product..."
-                  getOptionLabel={(item) => `${item.name} (Current: ${item.quantity})`}
-                  getOptionValue={(item) => item.id}
-                />
-              </div>
-
-              <div>
-                <label className="label">Quantity Change *</label>
-                <div className="flex gap-2">
-                  <input
-                    type="number"
-                    value={formData.quantityChange}
-                    onChange={(e) => setFormData({ ...formData, quantityChange: e.target.value })}
-                    required
-                    className="input-field"
-                    placeholder="+10 or -5"
-                  />
-                </div>
-                <p className="text-xs text-gray-500 mt-1">Positive = Add stock, Negative = Remove stock</p>
-              </div>
-            </div>
-
+      {/* Adjustment Form Modal */}
+      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="New Stock Adjustment" size="lg">
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="label">Reason *</label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {reasons.map(r => (
-                  <button
-                    key={r.value}
-                    type="button"
-                    onClick={() => setFormData({ ...formData, reason: r.value })}
-                    className={`p-2 rounded-lg border text-sm text-left transition ${formData.reason === r.value
-                        ? 'border-blue-500 bg-blue-50 text-blue-700'
-                        : 'border-gray-200 hover:border-gray-300'
-                      }`}
-                  >
-                    <span className="mr-1">{r.icon}</span> {r.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <label className="label">Notes</label>
-              <textarea
-                value={formData.notes}
-                onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                rows="2"
-                className="input-field"
-                placeholder="Additional details (optional)"
+              <label className="label">Product *</label>
+              <SearchableDropdown
+                fetchFn={(search) => getInventoryItems(search ? { search } : undefined)}
+                value={formData.inventoryItemId ? parseInt(formData.inventoryItemId) : null}
+                onChange={(val) => setFormData({ ...formData, inventoryItemId: val?.toString() || '' })}
+                placeholder="Search product..."
+                getOptionLabel={(item) => `${item.name} (Current: ${item.quantity})`}
+                getOptionValue={(item) => item.id}
               />
             </div>
 
-            {/* Preview */}
-            {formData.inventoryItemId && formData.quantityChange && (
-              <div className={`p-3 rounded-lg ${parseInt(formData.quantityChange) > 0 ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
-                <p className="text-sm font-medium">
-                  {(() => {
-                    const item = items.find(i => i.id === parseInt(formData.inventoryItemId));
-                    const qty = parseInt(formData.quantityChange);
-                    if (!item) return null;
-                    return (
-                      <>
-                        <span className="text-gray-700">{item.name}:</span>{' '}
-                        <span className="text-gray-600">{item.quantity}</span>{' '}
-                        <span className={qty > 0 ? 'text-green-600' : 'text-red-600'}>
-                          {qty > 0 ? '+' : ''}{qty}
-                        </span>{' '}
-                        <span className="text-gray-500">=</span>{' '}
-                        <span className="font-bold">{item.quantity + qty}</span>
-                      </>
-                    );
-                  })()}
-                </p>
+            <div>
+              <label className="label">Quantity Change *</label>
+              <div className="flex gap-2">
+                <input
+                  type="number"
+                  value={formData.quantityChange}
+                  onChange={(e) => setFormData({ ...formData, quantityChange: e.target.value })}
+                  required
+                  className="input-field"
+                  placeholder="+10 or -5"
+                />
               </div>
-            )}
-
-            <div className="flex justify-end space-x-3">
-              <button type="button" onClick={() => setShowForm(false)} className="btn-secondary">Cancel</button>
-              <button type="submit" disabled={submitting} className="btn-primary flex items-center">
-                {submitting ? 'Saving...' : 'Save Adjustment'}
-              </button>
+              <p className="text-xs text-gray-500 mt-1">Positive = Add stock, Negative = Remove stock</p>
             </div>
-          </form>
-        </div>
-      )}
+          </div>
+
+          <div>
+            <label className="label">Reason *</label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {reasons.map(r => (
+                <button
+                  key={r.value}
+                  type="button"
+                  onClick={() => setFormData({ ...formData, reason: r.value })}
+                  className={`p-2 rounded-lg border text-sm text-left transition ${formData.reason === r.value
+                    ? 'border-blue-500 bg-blue-50 text-blue-700'
+                    : 'border-gray-200 hover:border-gray-300'
+                    }`}
+                >
+                  <span className="mr-1">{r.icon}</span> {r.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="label">Notes</label>
+            <textarea
+              value={formData.notes}
+              onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+              rows="2"
+              className="input-field"
+              placeholder="Additional details (optional)"
+            />
+          </div>
+
+          {/* Preview */}
+          {formData.inventoryItemId && formData.quantityChange && (
+            <div className={`p-3 rounded-lg ${parseInt(formData.quantityChange) > 0 ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+              <p className="text-sm font-medium">
+                {(() => {
+                  const item = items.find(i => i.id === parseInt(formData.inventoryItemId));
+                  const qty = parseInt(formData.quantityChange);
+                  if (!item) return null;
+                  return (
+                    <>
+                      <span className="text-gray-700">{item.name}:</span>{' '}
+                      <span className="text-gray-600">{item.quantity}</span>{' '}
+                      <span className={qty > 0 ? 'text-green-600' : 'text-red-600'}>
+                        {qty > 0 ? '+' : ''}{qty}
+                      </span>{' '}
+                      <span className="text-gray-500">=</span>{' '}
+                      <span className="font-bold">{item.quantity + qty}</span>
+                    </>
+                  );
+                })()}
+              </p>
+            </div>
+          )}
+
+          <div className="flex justify-end space-x-3">
+            <button type="button" onClick={() => setShowForm(false)} className="btn-secondary">Cancel</button>
+            <button type="submit" disabled={submitting} className="btn-primary flex items-center">
+              {submitting ? 'Saving...' : 'Save Adjustment'}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Adjustment History */}
       <div className="card">

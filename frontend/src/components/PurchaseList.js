@@ -51,8 +51,21 @@ function PurchaseList() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+      <div>
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <div className="h-8 w-48 bg-gray-200 rounded animate-pulse mb-2" />
+            <div className="h-4 w-56 bg-gray-100 rounded animate-pulse" />
+          </div>
+        </div>
+        <div className="table-container">
+          <div className="overflow-x-auto">
+            <table className="min-w-full">
+              <thead className="table-header"><tr>{[1, 2, 3, 4, 5, 6, 7].map(i => <th key={i} className="px-5 py-3"><div className="h-3 w-16 bg-gray-200 rounded animate-pulse" /></th>)}</tr></thead>
+              <tbody>{[1, 2, 3, 4, 5].map(i => <tr key={i} className="table-row">{[1, 2, 3, 4, 5, 6, 7].map(j => <td key={j} className="px-5 py-3.5"><div className="h-4 w-20 bg-gray-200 rounded animate-pulse" /></td>)}</tr>)}</tbody>
+            </table>
+          </div>
+        </div>
       </div>
     );
   }
@@ -101,8 +114,8 @@ function PurchaseList() {
                       const statusBadge = getStatusBadge(purchase.status);
                       const totalQty = purchase.items?.reduce((sum, item) => sum + item.quantity, 0) || 0;
                       return (
-                        <tr 
-                          key={purchase.id} 
+                        <tr
+                          key={purchase.id}
                           className={`hover:bg-gray-50 cursor-pointer ${selectedPurchase?.id === purchase.id ? 'bg-blue-50' : ''}`}
                           onClick={() => setSelectedPurchase(purchase)}
                         >
@@ -142,7 +155,7 @@ function PurchaseList() {
             {selectedPurchase ? (
               <div className="card sticky top-6">
                 <h2 className="text-xl font-semibold mb-4">Purchase Details</h2>
-                
+
                 <div className="space-y-3 mb-4">
                   <div>
                     <p className="text-sm text-gray-500">Order Number</p>

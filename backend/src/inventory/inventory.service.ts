@@ -17,6 +17,7 @@ export class InventoryService {
   async findAll(query?: {
     search?: string;
     categoryId?: number;
+    subcategoryId?: number;
     status?: string;
     page?: number;
     limit?: number;
@@ -33,6 +34,7 @@ export class InventoryService {
     const qb = this.inventoryRepository
       .createQueryBuilder("item")
       .leftJoinAndSelect("item.category", "category")
+      .leftJoinAndSelect("item.subcategory", "subcategory")
       .leftJoinAndSelect("item.supplier", "supplier")
       .leftJoinAndSelect("item.variations", "variations");
 
@@ -45,6 +47,12 @@ export class InventoryService {
     if (query?.categoryId) {
       qb.andWhere("item.categoryId = :categoryId", {
         categoryId: query.categoryId,
+      });
+    }
+
+    if (query?.subcategoryId) {
+      qb.andWhere("item.subcategoryId = :subcategoryId", {
+        subcategoryId: query.subcategoryId,
       });
     }
 
@@ -61,7 +69,7 @@ export class InventoryService {
   async findOne(id: number): Promise<InventoryItem> {
     const item = await this.inventoryRepository.findOne({
       where: { id },
-      relations: ["category", "supplier", "variations"],
+      relations: ["category", "subcategory", "supplier", "variations"],
     });
     if (!item) {
       throw new NotFoundException(`Inventory item with ID ${id} not found`);

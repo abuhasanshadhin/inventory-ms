@@ -1,7 +1,15 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany, CreateDateColumn, UpdateDateColumn } from 'typeorm';
-import { Category } from '../category/category.entity';
-import { Supplier } from '../supplier/supplier.entity';
-import { ItemVariation } from './item-variation.entity';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  ManyToOne,
+  OneToMany,
+  CreateDateColumn,
+  UpdateDateColumn,
+} from "typeorm";
+import { Category } from "../category/category.entity";
+import { Supplier } from "../supplier/supplier.entity";
+import { ItemVariation } from "./item-variation.entity";
 
 @Entity()
 export class InventoryItem {
@@ -21,37 +29,49 @@ export class InventoryItem {
   barcode: string;
 
   // Selling price (what customer pays)
-  @Column({ type: 'decimal', precision: 10, scale: 2 })
+  @Column({ type: "decimal", precision: 10, scale: 2 })
   price: number;
 
   // Weighted average cost price (what we pay to vendor)
-  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
+  @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
   costPrice: number;
 
   // Last purchase price (for reference)
-  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 })
+  @Column({ type: "decimal", precision: 10, scale: 2, default: 0 })
   lastPurchasePrice: number;
 
-  @Column({ type: 'integer', default: 0 })
+  @Column({ type: "integer", default: 0 })
   quantity: number;
 
-  @Column({ type: 'integer', default: 10 })
+  @Column({ type: "integer", default: 10 })
   reorderLevel: number;
 
   // Whether this item has variations
   @Column({ default: false })
   hasVariations: boolean;
 
-  @OneToMany(() => ItemVariation, variation => variation.inventoryItem, { eager: true })
+  @OneToMany(() => ItemVariation, (variation) => variation.inventoryItem, {
+    eager: true,
+  })
   variations: ItemVariation[];
 
-  @ManyToOne(() => Category, category => category.items, { eager: true })
+  @ManyToOne(() => Category, (category) => category.items, { eager: true })
   category: Category;
 
   @Column({ nullable: true })
   categoryId: number;
 
-  @ManyToOne(() => Supplier, supplier => supplier.items, { eager: true })
+  @ManyToOne(() => Category, {
+    eager: true,
+    nullable: true,
+    onDelete: "SET NULL",
+  })
+  subcategory: Category;
+
+  @Column({ nullable: true })
+  subcategoryId: number;
+
+  @ManyToOne(() => Supplier, (supplier) => supplier.items, { eager: true })
   supplier: Supplier;
 
   @Column({ nullable: true })
@@ -61,7 +81,7 @@ export class InventoryItem {
   @Column({ nullable: true })
   organizationId: number;
 
-  @Column({ default: 'active' })
+  @Column({ default: "active" })
   status: string;
 
   @CreateDateColumn()

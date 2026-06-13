@@ -1,4 +1,4 @@
-import { IsString, IsOptional } from 'class-validator';
+import { IsString, IsOptional, IsNumber } from "class-validator";
 
 export class CreateCategoryDto {
   @IsString()
@@ -7,6 +7,10 @@ export class CreateCategoryDto {
   @IsString()
   @IsOptional()
   description?: string;
+
+  @IsNumber()
+  @IsOptional()
+  parentId?: number;
 }
 
 export class UpdateCategoryDto {
@@ -17,4 +21,8 @@ export class UpdateCategoryDto {
   @IsString()
   @IsOptional()
   description?: string;
+
+  @IsNumber()
+  @IsOptional()
+  parentId?: number;
 }

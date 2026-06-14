@@ -12,6 +12,7 @@ import { ItemVariation } from "../inventory/item-variation.entity";
 import { InventoryBatchService } from "../inventory/inventory-batch.service";
 import { VariationService } from "../inventory/variation.service";
 import { CreatePurchaseDto, UpdatePurchaseStatusDto } from "./dto/purchase.dto";
+import { EventsGateway } from "../websocket/events.gateway";
 
 @Injectable()
 export class PurchaseService {
@@ -25,6 +26,7 @@ export class PurchaseService {
     private batchService: InventoryBatchService,
     private variationService: VariationService,
     private dataSource: DataSource,
+    private eventsGateway: EventsGateway,
   ) {}
 
   async findAll(query?: {
@@ -200,7 +202,9 @@ export class PurchaseService {
 
       await queryRunner.commitTransaction();
 
-      return this.findOne(savedPurchase.id);
+      const result = await this.findOne(savedPurchase.id);
+      this.eventsGateway.broadcastAll("purchase:created", result);
+      return result;
     } catch (error) {
       await queryRunner.rollbackTransaction();
       throw error;

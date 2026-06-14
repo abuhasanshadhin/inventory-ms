@@ -7,12 +7,14 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { Supplier } from "./supplier.entity";
 import { CreateSupplierDto, UpdateSupplierDto } from "./dto/supplier.dto";
+import { EventsGateway } from "../websocket/events.gateway";
 
 @Injectable()
 export class SupplierService {
   constructor(
     @InjectRepository(Supplier)
     private supplierRepository: Repository<Supplier>,
+    private eventsGateway: EventsGateway,
   ) {}
 
   async findAll(query?: {
@@ -58,13 +60,17 @@ export class SupplierService {
 
   async create(createDto: CreateSupplierDto): Promise<Supplier> {
     const supplier = this.supplierRepository.create(createDto);
-    return this.supplierRepository.save(supplier);
+    const saved = await this.supplierRepository.save(supplier);
+    this.eventsGateway.broadcastAll("supplier:created", saved);
+    return saved;
   }
 
   async update(id: number, updateDto: UpdateSupplierDto): Promise<Supplier> {
     const supplier = await this.findOne(id);
     Object.assign(supplier, updateDto);
-    return this.supplierRepository.save(supplier);
+    const saved = await this.supplierRepository.save(supplier);
+    this.eventsGateway.broadcastAll("supplier:updated", saved);
+    return saved;
   }
 
   async remove(id: number): Promise<void> {
@@ -75,5 +81,6 @@ export class SupplierService {
       );
     }
     await this.supplierRepository.remove(supplier);
+    this.eventsGateway.broadcastAll("supplier:deleted", { id });
   }
 }

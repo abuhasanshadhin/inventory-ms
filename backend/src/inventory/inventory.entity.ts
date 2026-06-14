@@ -9,6 +9,7 @@ import {
 } from "typeorm";
 import { Category } from "../category/category.entity";
 import { Supplier } from "../supplier/supplier.entity";
+import { Warehouse } from "../warehouse/warehouse.entity";
 import { ItemVariation } from "./item-variation.entity";
 
 @Entity()
@@ -76,6 +77,12 @@ export class InventoryItem {
 
   @Column({ nullable: true })
   supplierId: number;
+
+  @ManyToOne(() => Warehouse, (w) => w.items, { nullable: true, onDelete: "SET NULL" })
+  warehouse: Warehouse;
+
+  @Column({ nullable: true })
+  warehouseId: number;
 
   // Organization (tenant) isolation
   @Column({ nullable: true })

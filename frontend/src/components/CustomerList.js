@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { getCustomers, createCustomer, updateCustomer, deleteCustomer } from '../services/api';
 import { FaEdit, FaTrash, FaPlus, FaUsers, FaSearch } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import { useSocket } from '../contexts/SocketContext';
 import { TableSkeleton } from './Skeleton';
 import Modal from './Modal';
 import Pagination from './Pagination';
@@ -20,8 +21,18 @@ function CustomerList() {
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [formData, setFormData] = useState({ name: '', phone: '', email: '', address: '' });
+  const { on } = useSocket();
 
   useEffect(() => { loadCustomers(); }, [page, pageSize]);
+
+  // Real-time updates
+  useEffect(() => {
+    if (!on) return;
+    const u1 = on('customer:created', () => loadCustomers());
+    const u2 = on('customer:updated', () => loadCustomers());
+    const u3 = on('customer:deleted', () => loadCustomers());
+    return () => { u1?.(); u2?.(); u3?.(); };
+  }, [on]);
 
   const loadCustomers = async (p = page, limit = pageSize) => {
     try {

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { getInventoryStats, getLowStockItems, getInventoryItems, getPurchaseStats, getSaleStats } from '../services/api';
 import { FaBoxes, FaDollarSign, FaExclamationTriangle, FaArrowRight, FaMoneyBillWave, FaPlus, FaShoppingCart, FaTags, FaTruck } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import { useSocket } from '../contexts/SocketContext';
 
 function Dashboard() {
   const [stats, setStats] = useState({ totalItems: 0, totalValue: 0, lowStockCount: 0 });
@@ -11,8 +12,20 @@ function Dashboard() {
   const [lowStockItems, setLowStockItems] = useState([]);
   const [recentItems, setRecentItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { on } = useSocket();
 
   useEffect(() => { loadDashboardData(); }, []);
+
+  // Real-time updates
+  useEffect(() => {
+    if (!on) return;
+    const events = ['inventory:created', 'inventory:updated', 'inventory:deleted',
+      'sale:created', 'purchase:created',
+      'supplier:created', 'supplier:updated', 'supplier:deleted',
+      'customer:created', 'customer:updated', 'customer:deleted'];
+    const unsubs = events.map(e => on(e, () => loadDashboardData()));
+    return () => { unsubs.forEach(u => u?.()); };
+  }, [on]);
 
   const loadDashboardData = async () => {
     try {

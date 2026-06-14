@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { getPurchases, updatePurchaseStatus } from '../services/api';
 import { FaPlus, FaEye, FaTruck, FaCheckCircle, FaClock, FaTimesCircle, FaArrowDown } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import { useSocket } from '../contexts/SocketContext';
 import Pagination from './Pagination';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -16,8 +17,16 @@ function PurchaseList() {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
+  const { on } = useSocket();
 
   useEffect(() => { loadPurchases(); }, [page, pageSize]);
+
+  // Real-time updates
+  useEffect(() => {
+    if (!on) return;
+    const u = on('purchase:created', () => loadPurchases());
+    return () => { u?.(); };
+  }, [on]);
 
   const loadPurchases = async (p = page, limit = pageSize) => {
     try {

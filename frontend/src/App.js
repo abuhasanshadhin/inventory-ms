@@ -17,7 +17,7 @@ import SalesForm from './components/SalesForm';
 import CustomerList from './components/CustomerList';
 import StockAdjustment from './components/StockAdjustment';
 import SuperAdmin from './components/SuperAdmin';
-import TeamManagement from './components/TeamManagement'; import BarcodePrinter from './components/BarcodePrinter'; import { FaBoxes, FaTags, FaTruck, FaChartBar, FaSignOutAlt, FaUsers, FaShoppingCart, FaMoneyBillWave, FaSlidersH, FaCrown, FaCog, FaChevronLeft, FaChevronRight, FaBarcode, FaBuilding } from 'react-icons/fa';
+import TeamManagement from './components/TeamManagement'; import BarcodePrinter from './components/BarcodePrinter'; import WarehouseList from './components/WarehouseList'; import Reports from './components/Reports'; import { SocketProvider } from './contexts/SocketContext'; import { FaBoxes, FaTags, FaTruck, FaChartBar, FaSignOutAlt, FaUsers, FaShoppingCart, FaMoneyBillWave, FaSlidersH, FaCrown, FaCog, FaChevronLeft, FaChevronRight, FaBarcode, FaBuilding, FaWarehouse, FaChartLine, FaBook } from 'react-icons/fa';
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
@@ -49,13 +49,53 @@ function Sidebar({ collapsed, setCollapsed }) {
     { to: '/customers', icon: <FaUsers />, label: 'Customers' },
     { to: '/categories', icon: <FaTags />, label: 'Categories' },
     { to: '/suppliers', icon: <FaTruck />, label: 'Suppliers' },
+    { to: '/warehouses', icon: <FaWarehouse />, label: 'Warehouses' },
+    {
+      icon: <FaChartLine />, label: 'Reports', to: '/reports',
+      children: [
+        { to: '/reports', icon: <FaChartLine />, label: 'Overview', end: true },
+        { to: '/reports/profit-loss', icon: <FaMoneyBillWave />, label: 'Profit & Loss' },
+        { to: '/reports/sales', icon: <FaShoppingCart />, label: 'Sales' },
+        { to: '/reports/purchases', icon: <FaBoxes />, label: 'Purchases' },
+        { to: '/reports/ledger', icon: <FaBook />, label: 'Ledger' },
+        { to: '/reports/customer-ledger', icon: <FaUsers />, label: 'Customer Ledger' },
+        { to: '/reports/item-ledger', icon: <FaBoxes />, label: 'Item Ledger' },
+      ],
+    },
   ];
 
   const bottomItems = [{ to: '/team', icon: <FaCog />, label: 'Settings' }];
   if (user?.isSuperAdmin) bottomItems.unshift({ to: '/super-admin', icon: <FaCrown />, label: 'Super Admin' });
 
   const NavItem = ({ item }) => {
-    const isActive = location.pathname === item.to || (item.to !== '/' && location.pathname.startsWith(item.to));
+    const isParentActive = item.children && item.children.some(c => location.pathname === c.to);
+    const isActive = item.end ? location.pathname === item.to : (!item.children && location.pathname === item.to || (item.to !== '/' && !item.children && location.pathname.startsWith(item.to)));
+    const [open, setOpen] = useState(isParentActive);
+
+    if (item.children) {
+      return (
+        <div>
+          <button onClick={() => setOpen(!open)} className={`group w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-150 ${isParentActive ? 'text-brand-600' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800'}`}>
+            <span className={`text-[15px] flex-shrink-0 w-5 text-center ${isParentActive ? 'text-brand-600' : 'text-gray-400 group-hover:text-brand-500'}`}>{item.icon}</span>
+            {!collapsed && <><span className="truncate flex-1 text-left">{item.label}</span><svg className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-90' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg></>}
+          </button>
+          {!collapsed && open && (
+            <div className="ml-5 pl-3 border-l border-gray-200 space-y-0.5 mt-0.5 mb-1">
+              {item.children.map(child => {
+                const childActive = child.end ? location.pathname === child.to : location.pathname.startsWith(child.to);
+                return (
+                  <Link key={child.to} to={child.to} className={`flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[12px] font-medium transition-all duration-150 ${childActive ? 'bg-brand-50 text-brand-600' : 'text-gray-400 hover:bg-gray-50 hover:text-gray-600'}`}>
+                    <span className={`text-[12px] ${childActive ? 'text-brand-500' : 'text-gray-300'}`}>{child.icon}</span>
+                    <span>{child.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      );
+    }
+
     return (
       <Link to={item.to} className={`group relative flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] font-medium transition-all duration-150 ${isActive ? 'bg-brand-600 text-white shadow-glow' : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800'}`}>
         <span className={`text-[15px] flex-shrink-0 w-5 text-center ${isActive ? 'text-white' : 'text-gray-400 group-hover:text-brand-500'}`}>{item.icon}</span>
@@ -172,6 +212,14 @@ function AppLayout() {
             <Route path="/stock-adjustments" element={<StockAdjustment />} />
             <Route path="/categories" element={<CategoryList />} />
             <Route path="/suppliers" element={<SupplierList />} />
+            <Route path="/warehouses" element={<WarehouseList />} />
+            <Route path="/reports" element={<Reports tab="summary" />} />
+            <Route path="/reports/profit-loss" element={<Reports tab="profit-loss" />} />
+            <Route path="/reports/sales" element={<Reports tab="sales" />} />
+            <Route path="/reports/purchases" element={<Reports tab="purchases" />} />
+            <Route path="/reports/ledger" element={<Reports tab="ledger" />} />
+            <Route path="/reports/customer-ledger" element={<Reports tab="customer-ledger" />} />
+            <Route path="/reports/item-ledger" element={<Reports tab="item-ledger" />} />
             <Route path="/team" element={<TeamManagement />} />
             <Route path="/super-admin" element={<SuperAdmin />} />
           </Routes>
@@ -184,14 +232,16 @@ function AppLayout() {
 function App() {
   return (
     <AuthProvider>
-      <Router>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
-          <Route path="/*" element={<ProtectedRoute><AppLayout /></ProtectedRoute>} />
-        </Routes>
-        <ToastContainer position="top-right" autoClose={3000} theme="colored" />
-      </Router>
+      <SocketProvider>
+        <Router>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
+            <Route path="/*" element={<ProtectedRoute><AppLayout /></ProtectedRoute>} />
+          </Routes>
+          <ToastContainer position="top-right" autoClose={3000} theme="colored" />
+        </Router>
+      </SocketProvider>
     </AuthProvider>
   );
 }

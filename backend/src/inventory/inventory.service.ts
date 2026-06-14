@@ -6,12 +6,14 @@ import {
   CreateInventoryItemDto,
   UpdateInventoryItemDto,
 } from "./dto/inventory.dto";
+import { EventsGateway } from "../websocket/events.gateway";
 
 @Injectable()
 export class InventoryService {
   constructor(
     @InjectRepository(InventoryItem)
     private inventoryRepository: Repository<InventoryItem>,
+    private eventsGateway: EventsGateway,
   ) {}
 
   async findAll(query?: {
@@ -79,7 +81,9 @@ export class InventoryService {
 
   async create(createDto: CreateInventoryItemDto): Promise<InventoryItem> {
     const item = this.inventoryRepository.create(createDto);
-    return this.inventoryRepository.save(item);
+    const saved = await this.inventoryRepository.save(item);
+    this.eventsGateway.broadcastAll("inventory:created", saved);
+    return saved;
   }
 
   async update(
@@ -88,12 +92,15 @@ export class InventoryService {
   ): Promise<InventoryItem> {
     const item = await this.findOne(id);
     Object.assign(item, updateDto);
-    return this.inventoryRepository.save(item);
+    const saved = await this.inventoryRepository.save(item);
+    this.eventsGateway.broadcastAll("inventory:updated", saved);
+    return saved;
   }
 
   async remove(id: number): Promise<void> {
     const item = await this.findOne(id);
     await this.inventoryRepository.remove(item);
+    this.eventsGateway.broadcastAll("inventory:deleted", { id });
   }
 
   async getLowStockItems(): Promise<InventoryItem[]> {

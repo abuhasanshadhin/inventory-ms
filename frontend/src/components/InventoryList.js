@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { getInventoryItems, deleteInventoryItem, getCategories } from '../services/api';
 import { FaEdit, FaTrash, FaSearch, FaPlus, FaFilter, FaBoxes } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import { useSocket } from '../contexts/SocketContext';
 import SearchableDropdown from './SearchableDropdown';
 import Pagination from './Pagination';
 import { TableSkeleton } from './Skeleton';
@@ -22,8 +23,18 @@ function InventoryList() {
   const [totalItems, setTotalItems] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [editingItemId, setEditingItemId] = useState(null);
+  const { on } = useSocket();
 
   useEffect(() => { loadData(); }, [page, pageSize]);
+
+  // Real-time updates
+  useEffect(() => {
+    if (!on) return;
+    const u1 = on('inventory:created', () => loadData());
+    const u2 = on('inventory:updated', () => loadData());
+    const u3 = on('inventory:deleted', () => loadData());
+    return () => { u1?.(); u2?.(); u3?.(); };
+  }, [on]);
 
   const loadData = async (p = page, limit = pageSize) => {
     try {

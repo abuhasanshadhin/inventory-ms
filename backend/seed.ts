@@ -12,20 +12,13 @@ import { OrganizationSubscription } from "./src/organization/organization-subscr
 import { Customer } from "./src/customer/customer.entity";
 
 const dataSource = new DataSource({
-  type: "sqlite",
-  database: "inventory.db",
-  entities: [
-    Category,
-    Supplier,
-    InventoryItem,
-    ItemVariation,
-    InventoryBatch,
-    User,
-    Organization,
-    SubscriptionPlan,
-    OrganizationSubscription,
-    Customer,
-  ],
+  type: "postgres",
+  host: process.env.DB_HOST || "localhost",
+  port: parseInt(process.env.DB_PORT || "5432"),
+  username: process.env.DB_USERNAME || "inventory",
+  password: process.env.DB_PASSWORD || "inventory",
+  database: process.env.DB_NAME || "inventory",
+  entities: [__dirname + "/src/**/*.entity{.ts,.js}"],
   synchronize: true,
 });
 
@@ -34,16 +27,16 @@ async function seed() {
   console.log("Database connected...");
 
   // Clear all data (order matters for foreign keys)
-  await dataSource.query("DELETE FROM item_variation");
-  await dataSource.query("DELETE FROM inventory_batch");
-  await dataSource.query("DELETE FROM inventory_item");
-  await dataSource.query("DELETE FROM category");
-  await dataSource.query("DELETE FROM supplier");
-  await dataSource.query("DELETE FROM customer");
-  await dataSource.query("DELETE FROM organization_subscription");
-  await dataSource.query("DELETE FROM subscription_plan");
-  await dataSource.query("DELETE FROM organization");
-  await dataSource.query("DELETE FROM user");
+  await dataSource.query('DELETE FROM "item_variation"');
+  await dataSource.query('DELETE FROM "inventory_batch"');
+  await dataSource.query('DELETE FROM "inventory_item"');
+  await dataSource.query('DELETE FROM "category"');
+  await dataSource.query('DELETE FROM "supplier"');
+  await dataSource.query('DELETE FROM "customer"');
+  await dataSource.query('DELETE FROM "organization_subscription"');
+  await dataSource.query('DELETE FROM "subscription_plan"');
+  await dataSource.query('DELETE FROM "organization"');
+  await dataSource.query('DELETE FROM "user"');
 
   // ===== Seed Subscription Plans =====
   const planRepo = dataSource.getRepository(SubscriptionPlan);

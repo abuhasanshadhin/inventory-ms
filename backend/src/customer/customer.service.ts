@@ -7,12 +7,14 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { Customer } from "./customer.entity";
 import { CreateCustomerDto, UpdateCustomerDto } from "./dto/customer.dto";
+import { EventsGateway } from "../websocket/events.gateway";
 
 @Injectable()
 export class CustomerService {
   constructor(
     @InjectRepository(Customer)
     private customerRepository: Repository<Customer>,
+    private eventsGateway: EventsGateway,
   ) {}
 
   async findAll(query?: {
@@ -95,13 +97,17 @@ export class CustomerService {
 
   async create(createDto: CreateCustomerDto): Promise<Customer> {
     const customer = this.customerRepository.create(createDto);
-    return this.customerRepository.save(customer);
+    const saved = await this.customerRepository.save(customer);
+    this.eventsGateway.broadcastAll("customer:created", saved);
+    return saved;
   }
 
   async update(id: number, updateDto: UpdateCustomerDto): Promise<Customer> {
     const customer = await this.findOne(id);
     Object.assign(customer, updateDto);
-    return this.customerRepository.save(customer);
+    const saved = await this.customerRepository.save(customer);
+    this.eventsGateway.broadcastAll("customer:updated", saved);
+    return saved;
   }
 
   async remove(id: number): Promise<void> {
@@ -110,6 +116,7 @@ export class CustomerService {
       throw new BadRequestException("Cannot delete Walk-in Customer");
     }
     await this.customerRepository.remove(customer);
+    this.eventsGateway.broadcastAll("customer:deleted", { id });
   }
 
   async updatePurchaseStats(id: number, amount: number): Promise<void> {

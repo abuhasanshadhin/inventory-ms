@@ -53,6 +53,8 @@ services:
       - ./backend/nest-cli.json:/app/nest-cli.json
       - ./backend/tsconfig.json:/app/tsconfig.json
       - ./backend/tsconfig.build.json:/app/tsconfig.build.json
+      - ./backend/seed.ts:/app/seed.ts
+      - ./backend/package.json:/app/package.json
 
   frontend:
     build:

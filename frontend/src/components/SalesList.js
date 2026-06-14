@@ -4,6 +4,7 @@ import { getSales, updateSaleStatus, getOrganization } from '../services/api';
 import { FaPlus, FaEye, FaPrint, FaMoneyBillWave, FaCheckCircle, FaClock, FaTimesCircle, FaUndo } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { useAuth } from '../contexts/AuthContext';
+import { useSocket } from '../contexts/SocketContext';
 import InvoicePrint from './InvoicePrint';
 import SaleDetailModal from './SaleDetailModal';
 import Pagination from './Pagination';
@@ -23,6 +24,7 @@ function SalesList() {
   const [printSale, setPrintSale] = useState(null);
   const [organization, setOrganization] = useState(null);
   const { user } = useAuth();
+  const { on } = useSocket();
 
   const loadData = useCallback(async (p = page) => {
     try {
@@ -45,6 +47,13 @@ function SalesList() {
   }, [page, pageSize, user]);
 
   useEffect(() => { loadData(); }, [loadData]);
+
+  // Real-time updates
+  useEffect(() => {
+    if (!on) return;
+    const u = on('sale:created', () => loadData());
+    return () => { u?.(); };
+  }, [on]);
 
   const handlePageChange = (newPage) => {
     setPage(newPage);

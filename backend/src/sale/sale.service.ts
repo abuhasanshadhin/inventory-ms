@@ -16,6 +16,7 @@ import {
 import { VariationService } from "../inventory/variation.service";
 import { CustomerService } from "../customer/customer.service";
 import { CreateSaleDto, UpdateSaleStatusDto } from "./dto/sale.dto";
+import { EventsGateway } from "../websocket/events.gateway";
 
 @Injectable()
 export class SaleService {
@@ -30,6 +31,7 @@ export class SaleService {
     private variationService: VariationService,
     private customerService: CustomerService,
     private dataSource: DataSource,
+    private eventsGateway: EventsGateway,
   ) {}
 
   async findAll(query?: {
@@ -255,7 +257,9 @@ export class SaleService {
 
       await queryRunner.commitTransaction();
 
-      return this.findOne(savedSale.id);
+      const result = await this.findOne(savedSale.id);
+      this.eventsGateway.broadcastAll("sale:created", result);
+      return result;
     } catch (error) {
       await queryRunner.rollbackTransaction();
       throw error;

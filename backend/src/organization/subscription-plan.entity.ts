@@ -38,6 +38,9 @@ export class SubscriptionPlan {
   @Column({ default: false })
   hasApiAccess: boolean;
 
+  @Column({ default: false })
+  hasWarehouseModule: boolean;
+
   @Column({ default: 0 })
   sortOrder: number;
 

@@ -10,6 +10,9 @@ import { CustomerModule } from "./customer/customer.module";
 import { StockAdjustmentModule } from "./stock-adjustment/stock-adjustment.module";
 import { OrganizationModule } from "./organization/organization.module";
 import { PaymentModule } from "./payment/payment.module";
+import { WarehouseModule } from "./warehouse/warehouse.module";
+import { ReportsModule } from "./reports/reports.module";
+import { EventsModule } from "./websocket/events.module";
 
 @Module({
   imports: [
@@ -23,6 +26,7 @@ import { PaymentModule } from "./payment/payment.module";
       entities: [__dirname + "/**/*.entity{.ts,.js}"],
       synchronize: true,
     }),
+    EventsModule,
     AuthModule,
     OrganizationModule,
     InventoryModule,
@@ -33,6 +37,8 @@ import { PaymentModule } from "./payment/payment.module";
     SaleModule,
     StockAdjustmentModule,
     PaymentModule,
+    WarehouseModule,
+    ReportsModule,
   ],
 })
 export class AppModule {}

@@ -105,4 +105,22 @@ export const simulatePayment = (data) => api.post('/payments/demo-checkout', dat
 export const getOrgSubscriptions = () => api.get('/payments/subscriptions');
 export const getActiveSubscription = () => api.get('/payments/subscriptions/active');
 
+// Warehouses
+export const getWarehouses = (params) => api.get('/warehouses', { params });
+export const getActiveWarehouses = () => api.get('/warehouses/active');
+export const getWarehouse = (id) => api.get(`/warehouses/${id}`);
+export const createWarehouse = (data) => api.post('/warehouses', data);
+export const updateWarehouse = (id, data) => api.put(`/warehouses/${id}`, data);
+export const deleteWarehouse = (id) => api.delete(`/warehouses/${id}`);
+export const getWarehouseStats = () => api.get('/warehouses/stats');
+
+// Reports
+export const getReportsSummary = () => api.get('/reports/summary');
+export const getProfitLossReport = (params) => api.get('/reports/profit-loss', { params });
+export const getSalesReport = (params) => api.get('/reports/sales', { params });
+export const getPurchasesReport = (params) => api.get('/reports/purchases', { params });
+export const getLedgerReport = (params) => api.get('/reports/ledger', { params });
+export const getCustomerLedgerReport = (params) => api.get('/reports/customer-ledger', { params });
+export const getItemLedgerReport = (params) => api.get('/reports/item-ledger', { params });
+
 export default api;

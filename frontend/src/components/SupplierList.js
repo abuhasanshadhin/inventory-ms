@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { getSuppliers, createSupplier, updateSupplier, deleteSupplier } from '../services/api';
 import { FaEdit, FaTrash, FaPlus, FaTruck } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import { useSocket } from '../contexts/SocketContext';
 import { TableSkeleton } from './Skeleton';
 import Modal from './Modal';
 import Pagination from './Pagination';
@@ -25,8 +26,18 @@ function SupplierList() {
     phone: '',
     address: '',
   });
+  const { on } = useSocket();
 
   useEffect(() => { loadSuppliers(); }, [page, pageSize]);
+
+  // Real-time updates via WebSocket
+  useEffect(() => {
+    if (!on) return;
+    const unsub1 = on('supplier:created', () => loadSuppliers());
+    const unsub2 = on('supplier:updated', () => loadSuppliers());
+    const unsub3 = on('supplier:deleted', () => loadSuppliers());
+    return () => { unsub1?.(); unsub2?.(); unsub3?.(); };
+  }, [on]);
 
   const loadSuppliers = async (p = page, limit = pageSize) => {
     try {

@@ -16,7 +16,7 @@ import SalesList from './components/SalesList';
 import SalesForm from './components/SalesForm';
 import CustomerList from './components/CustomerList';
 import StockAdjustment from './components/StockAdjustment';
-import SuperAdmin from './components/SuperAdmin';
+import SuperAdmin from './components/SuperAdmin'; import SuperAdminDashboard from './components/SuperAdminDashboard';
 import TeamManagement from './components/TeamManagement'; import BarcodePrinter from './components/BarcodePrinter'; import WarehouseList from './components/WarehouseList'; import Reports from './components/Reports'; import { SocketProvider } from './contexts/SocketContext'; import { FaBoxes, FaTags, FaTruck, FaChartBar, FaSignOutAlt, FaUsers, FaShoppingCart, FaMoneyBillWave, FaSlidersH, FaCrown, FaCog, FaChevronLeft, FaChevronRight, FaBarcode, FaBuilding, FaWarehouse, FaChartLine, FaBook } from 'react-icons/fa';
 
 function ProtectedRoute({ children }) {
@@ -39,7 +39,8 @@ function Sidebar({ collapsed, setCollapsed }) {
   const location = useLocation();
   const { user } = useAuth();
 
-  const navItems = [
+  // Regular org user nav items
+  const orgNavItems = [
     { to: '/', icon: <FaChartBar />, label: 'Dashboard' },
     { to: '/inventory', icon: <FaBoxes />, label: 'Inventory' },
     { to: '/sales', icon: <FaMoneyBillWave />, label: 'Sales' },
@@ -64,12 +65,19 @@ function Sidebar({ collapsed, setCollapsed }) {
     },
   ];
 
+  // Super admin nav items — platform management only
+  const superAdminNavItems = [
+    { to: '/super-admin', icon: <FaChartBar />, label: 'Dashboard' },
+    { to: '/super-admin/organizations', icon: <FaBuilding />, label: 'Organizations' },
+    { to: '/super-admin/plans', icon: <FaCrown />, label: 'Subscription Plans' },
+  ];
+
+  const navItems = user?.isSuperAdmin ? superAdminNavItems : orgNavItems;
   const bottomItems = [{ to: '/team', icon: <FaCog />, label: 'Settings' }];
-  if (user?.isSuperAdmin) bottomItems.unshift({ to: '/super-admin', icon: <FaCrown />, label: 'Super Admin' });
 
   const NavItem = ({ item }) => {
     const isParentActive = item.children && item.children.some(c => location.pathname === c.to);
-    const isActive = item.end ? location.pathname === item.to : (!item.children && location.pathname === item.to || (item.to !== '/' && !item.children && location.pathname.startsWith(item.to)));
+    const isActive = item.end ? location.pathname === item.to : (!item.children && location.pathname === item.to || (item.to !== '/' && !item.children && location.pathname.startsWith(item.to + '/')));
     const [open, setOpen] = useState(isParentActive);
 
     if (item.children) {
@@ -192,6 +200,14 @@ function Header() {
 
 function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
+  const { user } = useAuth();
+
+  // Super admin should always land on /super-admin
+  if (user?.isSuperAdmin && window.location.pathname === '/') {
+    window.location.href = '/super-admin';
+    return null;
+  }
+
   return (
     <div className="min-h-screen bg-[#f8fafc]">
       <Sidebar collapsed={collapsed} setCollapsed={setCollapsed} />
@@ -199,6 +215,7 @@ function AppLayout() {
         <Header />
         <main className="p-6 fade-in">
           <Routes>
+            {/* Org user routes */}
             <Route path="/" element={<Dashboard />} />
             <Route path="/inventory" element={<InventoryList />} />
             <Route path="/inventory/new" element={<InventoryForm />} />
@@ -220,8 +237,14 @@ function AppLayout() {
             <Route path="/reports/ledger" element={<Reports tab="ledger" />} />
             <Route path="/reports/customer-ledger" element={<Reports tab="customer-ledger" />} />
             <Route path="/reports/item-ledger" element={<Reports tab="item-ledger" />} />
+
+            {/* Super admin routes */}
+            <Route path="/super-admin" element={<SuperAdminDashboard />} />
+            <Route path="/super-admin/organizations" element={<SuperAdmin tab="organizations" />} />
+            <Route path="/super-admin/plans" element={<SuperAdmin tab="plans" />} />
+            <Route path="/super-admin/organizations/:orgId/users" element={<SuperAdmin tab="org-users" />} />
+
             <Route path="/team" element={<TeamManagement />} />
-            <Route path="/super-admin" element={<SuperAdmin />} />
           </Routes>
         </main>
       </div>

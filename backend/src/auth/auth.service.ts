@@ -131,6 +131,41 @@ export class AuthService {
     };
   }
 
+  async updateProfile(
+    userId: number,
+    data: {
+      fullName?: string;
+      email?: string;
+      currentPassword?: string;
+      newPassword?: string;
+    },
+  ) {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) {
+      throw new UnauthorizedException("User not found");
+    }
+
+    if (data.fullName) user.fullName = data.fullName;
+    if (data.email) user.email = data.email;
+
+    if (data.newPassword) {
+      if (!data.currentPassword) {
+        throw new UnauthorizedException(
+          "Current password is required to set a new password",
+        );
+      }
+      const bcrypt = require("bcryptjs");
+      const isValid = await bcrypt.compare(data.currentPassword, user.password);
+      if (!isValid) {
+        throw new UnauthorizedException("Current password is incorrect");
+      }
+      user.password = await bcrypt.hash(data.newPassword, 10);
+    }
+
+    await this.userRepository.save(user);
+    return { message: "Profile updated successfully" };
+  }
+
   private generateToken(user: User): string {
     const payload = {
       sub: user.id,

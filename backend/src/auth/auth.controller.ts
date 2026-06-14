@@ -1,6 +1,7 @@
 import {
   Controller,
   Post,
+  Put,
   Body,
   Get,
   UseGuards,
@@ -34,5 +35,20 @@ export class AuthController {
   @Get("check-organization")
   checkOrganization(@Request() req) {
     return this.authService.checkOrganization(req.user.sub);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Put("profile")
+  updateProfile(
+    @Request() req,
+    @Body()
+    body: {
+      fullName?: string;
+      email?: string;
+      currentPassword?: string;
+      newPassword?: string;
+    },
+  ) {
+    return this.authService.updateProfile(req.user.sub, body);
   }
 }

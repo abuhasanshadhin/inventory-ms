@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { getTeamMembers, inviteTeamMember, updateMemberRole, updateOrganization, getOrganization, getSubscriptionPlans, removeMember, updateOrgPlan, getEnabledGateways, simulatePayment, getActiveSubscription } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
-import { FaUsers, FaEdit, FaSave, FaUserPlus, FaUserShield, FaUser, FaTrash, FaTimes, FaCrown, FaCheck, FaArrowUp, FaExclamationTriangle, FaCreditCard } from 'react-icons/fa';
+import { FaUsers, FaEdit, FaSave, FaUserPlus, FaUserShield, FaUser, FaTrash, FaTimes, FaCrown, FaCheck, FaArrowUp, FaExclamationTriangle, FaCreditCard, FaGlobe, FaLock, FaEnvelope, FaUserCog } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import api from '../services/api';
 
 function TeamManagement() {
   const { user } = useAuth();
@@ -11,7 +12,7 @@ function TeamManagement() {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editOrg, setEditOrg] = useState(null);
-  const [activeTab, setActiveTab] = useState('members');
+  const [activeTab, setActiveTab] = useState(user?.isSuperAdmin ? 'profile' : 'members');
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [inviteForm, setInviteForm] = useState({ email: '', fullName: '', role: 'staff' });
   const [inviting, setInviting] = useState(false);
@@ -20,8 +21,10 @@ function TeamManagement() {
   const [checkoutPlan, setCheckoutPlan] = useState(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [billingCycle, setBillingCycle] = useState('monthly');
+  const [profileForm, setProfileForm] = useState({ fullName: '', email: '', currentPassword: '', newPassword: '' });
+  const [savingProfile, setSavingProfile] = useState(false);
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => { loadData(); setProfileForm({ fullName: user?.fullName || '', email: user?.email || '', currentPassword: '', newPassword: '' }); }, []);
 
   const loadData = async () => {
     try {
@@ -142,6 +145,20 @@ function TeamManagement() {
     }
   };
 
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    setSavingProfile(true);
+    try {
+      await api.put('/auth/profile', profileForm);
+      toast.success('Profile updated successfully');
+      setProfileForm(prev => ({ ...prev, currentPassword: '', newPassword: '' }));
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Failed to update profile');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
   const getRoleLabel = (role) => {
     const labels = {
       org_admin: { label: 'Admin', color: 'bg-red-100 text-red-700', icon: <FaUserShield className="text-xs" /> },
@@ -163,11 +180,17 @@ function TeamManagement() {
 
       {/* Tabs */}
       <div className="flex gap-1 p-1 bg-gray-100 rounded-xl mb-6 max-w-md">
-        {[
-          { key: 'members', label: 'Team', icon: <FaUsers className="w-4 h-4" /> },
-          { key: 'org', label: 'Organization', icon: <FaEdit className="w-4 h-4" /> },
-          { key: 'plan', label: 'Subscription', icon: <FaUserShield className="w-4 h-4" /> },
-        ].map(tab => (
+        {(user?.isSuperAdmin
+          ? [
+            { key: 'profile', label: 'Profile', icon: <FaUserCog className="w-4 h-4" /> },
+          ]
+          : [
+            { key: 'profile', label: 'Profile', icon: <FaUserCog className="w-4 h-4" /> },
+            { key: 'members', label: 'Team', icon: <FaUsers className="w-4 h-4" /> },
+            { key: 'org', label: 'Organization', icon: <FaEdit className="w-4 h-4" /> },
+            { key: 'plan', label: 'Subscription', icon: <FaUserShield className="w-4 h-4" /> },
+          ]
+        ).map(tab => (
           <button key={tab.key} onClick={() => setActiveTab(tab.key)}
             className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 font-medium text-sm rounded-lg transition-all ${activeTab === tab.key
               ? 'bg-white text-teal-600 shadow-sm'
@@ -177,6 +200,52 @@ function TeamManagement() {
           </button>
         ))}
       </div>
+
+      {/* ─── Profile Tab ─── */}
+      {activeTab === 'profile' && (
+        <div className="max-w-xl">
+          <div className="card">
+            <h2 className="text-lg font-semibold mb-4">Edit Profile</h2>
+            <form onSubmit={handleSaveProfile} className="space-y-4">
+              <div>
+                <label className="label">Full Name</label>
+                <div className="relative">
+                  <FaUser className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+                  <input type="text" value={profileForm.fullName} onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })} className="input-field !pl-10" placeholder="Your full name" />
+                </div>
+              </div>
+              <div>
+                <label className="label">Email</label>
+                <div className="relative">
+                  <FaEnvelope className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+                  <input type="email" value={profileForm.email} onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })} className="input-field !pl-10" placeholder="Your email" />
+                </div>
+              </div>
+              <div className="border-t border-gray-200 pt-4 mt-4">
+                <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                  <FaLock className="text-gray-400" /> Change Password
+                </h3>
+                <p className="text-xs text-gray-500 mb-3">Leave blank to keep your current password.</p>
+                <div className="space-y-3">
+                  <div>
+                    <label className="label">Current Password</label>
+                    <input type="password" value={profileForm.currentPassword} onChange={(e) => setProfileForm({ ...profileForm, currentPassword: e.target.value })} className="input-field" placeholder="Enter current password" />
+                  </div>
+                  <div>
+                    <label className="label">New Password</label>
+                    <input type="password" value={profileForm.newPassword} onChange={(e) => setProfileForm({ ...profileForm, newPassword: e.target.value })} className="input-field" placeholder="Enter new password" />
+                  </div>
+                </div>
+              </div>
+              <div className="flex justify-end pt-2">
+                <button type="submit" disabled={savingProfile} className="btn-primary flex items-center gap-2">
+                  <FaSave className="text-xs" /> {savingProfile ? 'Saving...' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* ─── Team Members Tab ─── */}
       {activeTab === 'members' && (

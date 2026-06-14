@@ -100,7 +100,7 @@ function Dashboard() {
                     </div>
                     <div>
                       <p className="text-sm font-medium text-gray-900">{item.name}</p>
-                      <p className="text-xs text-gray-400">{item.sku}</p>
+                      <p className="text-xs text-gray-400 inline-block whitespace-nowrap">{item.sku}</p>
                     </div>
                   </div>
                   <div className="text-right">

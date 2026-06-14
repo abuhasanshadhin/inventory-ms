@@ -113,7 +113,7 @@ function VariationManager({ itemId, itemSku, itemPrice }) {
             <div key={v.id} className="flex items-center justify-between bg-gray-50 p-2 rounded">
               <div className="flex-1">
                 <span className="font-medium text-sm">{v.name}</span>
-                <span className="text-xs text-gray-500 ml-2">{v.sku}</span>
+                <span className="text-xs text-gray-500 ml-2 inline-block whitespace-nowrap">{v.sku}</span>
                 <div className="flex gap-3 text-xs text-gray-500">
                   {v.price && <span>Price: ${Number(v.price).toFixed(2)}</span>}
                   {v.costPrice > 0 && <span>Cost: ${Number(v.costPrice).toFixed(2)}</span>}

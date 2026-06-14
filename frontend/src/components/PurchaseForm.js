@@ -308,7 +308,7 @@ function PurchaseForm() {
                       <tr key={item.cartKey}>
                         <td className="px-4 py-3">
                           <p className="font-medium">{item.name}</p>
-                          <p className="text-sm text-gray-500">{item.sku}</p>
+                          <p className="text-sm text-gray-500 inline-block whitespace-nowrap">{item.sku}</p>
                         </td>
                         <td className="px-4 py-3 text-sm">
                           <span className="bg-gray-100 px-2 py-1 rounded">{item.currentStock}</span>

@@ -110,6 +110,7 @@ function SalesList() {
             <table className="min-w-full">
               <thead className="table-header">
                 <tr>
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">#</th>
                   <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Invoice</th>
                   <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Date</th>
                   <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Customer</th>
@@ -121,10 +122,11 @@ function SalesList() {
                 </tr>
               </thead>
               <tbody>
-                {sales.map(sale => {
+                {sales.map((sale, index) => {
                   const badge = getStatusBadge(sale.status);
                   return (
                     <tr key={sale.id} className="table-row">
+                      <td className="px-5 py-3.5 text-sm text-gray-500">{(page - 1) * PAGE_SIZE + index + 1}</td>
                       <td className="px-5 py-3.5">
                         <span className="text-sm font-semibold text-brand-600">{sale.invoiceNumber}</span>
                       </td>

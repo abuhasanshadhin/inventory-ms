@@ -151,8 +151,8 @@ function SuperAdmin() {
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
             className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 font-medium text-sm rounded-lg transition-all ${activeTab === tab.key
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-500 hover:text-gray-700'
+              ? 'bg-white text-gray-900 shadow-sm'
+              : 'text-gray-500 hover:text-gray-700'
               }`}
           >
             {tab.icon}{tab.label}
@@ -170,6 +170,7 @@ function SuperAdmin() {
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Plan</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
@@ -178,8 +179,9 @@ function SuperAdmin() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
-                  {orgs.map(org => (
+                  {orgs.map((org, index) => (
                     <tr key={org.id} className={`hover:bg-gray-50 ${selectedOrg?.id === org.id ? 'bg-blue-50' : ''}`}>
+                      <td className="px-4 py-3 text-sm text-gray-500">{index + 1}</td>
                       <td className="px-4 py-3">
                         <div className="font-medium text-gray-900">{org.name}</div>
                         <div className="text-xs text-gray-500">{org.slug}</div>

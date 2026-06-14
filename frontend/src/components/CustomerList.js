@@ -161,6 +161,7 @@ function CustomerList() {
           <table className="min-w-full">
             <thead className="table-header">
               <tr>
+                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">#</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Customer</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Phone</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Email</th>
@@ -172,14 +173,15 @@ function CustomerList() {
             <tbody>
               {customers.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="px-5 py-16 text-center">
+                  <td colSpan="7" className="px-5 py-16 text-center">
                     <FaUsers className="text-4xl text-gray-200 mx-auto mb-3" />
                     <p className="text-sm font-medium text-gray-400">No customers yet</p>
                   </td>
                 </tr>
               ) : (
-                customers.map((customer) => (
+                customers.map((customer, index) => (
                   <tr key={customer.id} className="table-row">
+                    <td className="px-5 py-3.5 text-sm text-gray-500">{index + 1}</td>
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 bg-violet-50 rounded-lg flex items-center justify-center flex-shrink-0">

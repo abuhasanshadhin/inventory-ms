@@ -100,6 +100,7 @@ function PurchaseList() {
                 <table className="min-w-full divide-y divide-gray-200">
                   <thead className="bg-gray-50">
                     <tr>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
                       <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Order #</th>
                       <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
                       <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Items</th>
@@ -110,7 +111,7 @@ function PurchaseList() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
-                    {purchases.map(purchase => {
+                    {purchases.map((purchase, index) => {
                       const statusBadge = getStatusBadge(purchase.status);
                       const totalQty = purchase.items?.reduce((sum, item) => sum + item.quantity, 0) || 0;
                       return (
@@ -119,6 +120,7 @@ function PurchaseList() {
                           className={`hover:bg-gray-50 cursor-pointer ${selectedPurchase?.id === purchase.id ? 'bg-blue-50' : ''}`}
                           onClick={() => setSelectedPurchase(purchase)}
                         >
+                          <td className="px-4 py-3 text-sm text-gray-500">{index + 1}</td>
                           <td className="px-4 py-3 font-medium text-blue-600">{purchase.orderNumber}</td>
                           <td className="px-4 py-3 text-sm text-gray-500">
                             {new Date(purchase.createdAt).toLocaleDateString()}

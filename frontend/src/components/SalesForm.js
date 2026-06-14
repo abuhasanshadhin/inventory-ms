@@ -513,7 +513,7 @@ function SalesForm() {
                       <tr key={item.cartKey}>
                         <td className="px-4 py-3">
                           <p className="font-medium">{item.name}</p>
-                          <p className="text-xs text-gray-500">{item.sku} | {item.stock} in stock</p>
+                          <p className="text-xs text-gray-500 inline-block whitespace-nowrap">{item.sku} | {item.stock} in stock</p>
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center">

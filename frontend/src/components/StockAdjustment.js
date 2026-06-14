@@ -237,6 +237,7 @@ function StockAdjustment() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ref</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Product</th>
@@ -248,8 +249,9 @@ function StockAdjustment() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {adjustments.map(adj => (
+                {adjustments.map((adj, index) => (
                   <tr key={adj.id} className="hover:bg-gray-50">
+                    <td className="px-4 py-3 text-sm text-gray-500">{index + 1}</td>
                     <td className="px-4 py-3 text-sm font-medium text-blue-600">{adj.adjustmentNumber}</td>
                     <td className="px-4 py-3 text-sm text-gray-500">
                       {new Date(adj.createdAt).toLocaleDateString()}

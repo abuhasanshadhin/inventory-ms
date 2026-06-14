@@ -148,7 +148,7 @@ function SearchableDropdown({
                 <p className="text-xs text-gray-500">{option.email}</p>
               )}
               {option.sku && (
-                <p className="text-xs text-gray-500">{option.sku}</p>
+                <p className="text-xs text-gray-500 inline-block whitespace-nowrap">{option.sku}</p>
               )}
             </div>
           ))}

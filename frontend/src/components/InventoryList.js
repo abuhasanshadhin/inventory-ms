@@ -163,6 +163,7 @@ function InventoryList() {
           <table className="min-w-full">
             <thead className="table-header">
               <tr>
+                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">#</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Item</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">SKU</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Category</th>
@@ -179,7 +180,7 @@ function InventoryList() {
             <tbody>
               {items.length === 0 ? (
                 <tr>
-                  <td colSpan="11" className="px-5 py-16 text-center">
+                  <td colSpan="12" className="px-5 py-16 text-center">
                     <FaBoxes className="text-4xl text-gray-200 mx-auto mb-3" />
                     <p className="text-sm font-medium text-gray-400">No inventory items found</p>
                     <button onClick={() => { setEditingItemId(null); setShowForm(true); }} className="text-brand-600 hover:text-brand-700 text-sm font-medium mt-1 inline-block">
@@ -188,13 +189,14 @@ function InventoryList() {
                   </td>
                 </tr>
               ) : (
-                items.map((item) => {
+                items.map((item, index) => {
                   const stock = getStockStatus(item.quantity, item.reorderLevel);
                   const margin = item.costPrice > 0
                     ? ((Number(item.price) - Number(item.costPrice)) / Number(item.costPrice) * 100).toFixed(1)
                     : null;
                   return (
                     <tr key={item.id} className="table-row">
+                      <td className="px-5 py-3.5 text-sm text-gray-500">{(page - 1) * PAGE_SIZE + index + 1}</td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 bg-brand-50 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -219,7 +221,7 @@ function InventoryList() {
                         </div>
                       </td>
                       <td className="px-5 py-3.5">
-                        <span className="text-xs font-mono text-gray-500 bg-gray-100 px-2 py-0.5 rounded">{item.sku}</span>
+                        <span className="text-xs font-mono text-gray-500 bg-gray-100 px-2 py-0.5 rounded inline-block whitespace-nowrap">{item.sku}</span>
                       </td>
                       <td className="px-5 py-3.5 text-sm text-gray-500">{item.category?.name || '—'}</td>
                       <td className="px-5 py-3.5 text-sm text-gray-500">{item.subcategory?.name || '—'}</td>

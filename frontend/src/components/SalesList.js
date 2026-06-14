@@ -9,12 +9,14 @@ import SaleDetailModal from './SaleDetailModal';
 import Pagination from './Pagination';
 import { TableSkeleton } from './Skeleton';
 
-const PAGE_SIZE = 10;
+const DEFAULT_PAGE_SIZE = 10;
+const PAGE_OPTIONS = [10, 20, 50, 100];
 
 function SalesList() {
   const [sales, setSales] = useState([]);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [selectedSale, setSelectedSale] = useState(null);
@@ -26,7 +28,7 @@ function SalesList() {
     try {
       setLoading(true);
       const [salesRes, orgRes] = await Promise.all([
-        getSales({ page: p, limit: PAGE_SIZE }),
+        getSales({ page: p, limit: pageSize }),
         user?.organizationId ? getOrganization(user.organizationId) : Promise.resolve(null),
       ]);
       // Backend returns { data, total, page, totalPages }
@@ -40,7 +42,7 @@ function SalesList() {
     } finally {
       setLoading(false);
     }
-  }, [page, user]);
+  }, [page, pageSize, user]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -105,6 +107,14 @@ function SalesList() {
           </Link>
         </div>
       ) : (
+        <>
+          {/* Page Size Selector */}
+          <div className="flex items-center gap-2 mb-4">
+            <label className="text-sm text-gray-500">Rows per page:</label>
+            <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }} className="input-field w-auto text-sm py-1">
+              {PAGE_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+            </select>
+          </div>
         <div className="table-container">
           <div className="overflow-x-auto">
             <table className="min-w-full">
@@ -126,7 +136,7 @@ function SalesList() {
                   const badge = getStatusBadge(sale.status);
                   return (
                     <tr key={sale.id} className="table-row">
-                      <td className="px-5 py-3.5 text-sm text-gray-500">{(page - 1) * PAGE_SIZE + index + 1}</td>
+                      <td className="px-5 py-3.5 text-sm text-gray-500">{(page - 1) * pageSize + index + 1}</td>
                       <td className="px-5 py-3.5">
                         <span className="text-sm font-semibold text-brand-600">{sale.invoiceNumber}</span>
                       </td>
@@ -164,10 +174,11 @@ function SalesList() {
             currentPage={page}
             totalPages={totalPages}
             totalItems={totalItems}
-            pageSize={PAGE_SIZE}
+            pageSize={pageSize}
             onPageChange={handlePageChange}
           />
         </div>
+        </>
       )}
 
       {/* Detail Modal */}

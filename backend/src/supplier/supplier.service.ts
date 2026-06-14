@@ -1,8 +1,12 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Supplier } from './supplier.entity';
-import { CreateSupplierDto, UpdateSupplierDto } from './dto/supplier.dto';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { Supplier } from "./supplier.entity";
+import { CreateSupplierDto, UpdateSupplierDto } from "./dto/supplier.dto";
 
 @Injectable()
 export class SupplierService {
@@ -11,21 +15,40 @@ export class SupplierService {
     private supplierRepository: Repository<Supplier>,
   ) {}
 
-  async findAll(search?: string): Promise<Supplier[]> {
-    if (search) {
-      return this.supplierRepository
-        .createQueryBuilder('supplier')
-        .where('supplier.name LIKE :search', { search: `%${search}%` })
-        .orderBy('supplier.name', 'ASC')
-        .getMany();
+  async findAll(query?: {
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{
+    data: Supplier[];
+    total: number;
+    page: number;
+    totalPages: number;
+  }> {
+    const page = query?.page || 1;
+    const limit = query?.limit || 20;
+    const skip = (page - 1) * limit;
+
+    const qb = this.supplierRepository
+      .createQueryBuilder("supplier")
+      .leftJoinAndSelect("supplier.items", "items");
+
+    if (query?.search) {
+      qb.where("supplier.name LIKE :search", { search: `%${query.search}%` });
     }
-    return this.supplierRepository.find({ relations: ['items'], order: { name: 'ASC' } });
+
+    qb.orderBy("supplier.name", "ASC");
+
+    const total = await qb.getCount();
+    const data = await qb.skip(skip).take(limit).getMany();
+
+    return { data, total, page, totalPages: Math.ceil(total / limit) };
   }
 
   async findOne(id: number): Promise<Supplier> {
     const supplier = await this.supplierRepository.findOne({
       where: { id },
-      relations: ['items'],
+      relations: ["items"],
     });
     if (!supplier) {
       throw new NotFoundException(`Supplier with ID ${id} not found`);
@@ -48,7 +71,7 @@ export class SupplierService {
     const supplier = await this.findOne(id);
     if (supplier.items && supplier.items.length > 0) {
       throw new BadRequestException(
-        `Cannot delete supplier "${supplier.name}" — it has ${supplier.items.length} item(s) assigned. Reassign or remove them first.`
+        `Cannot delete supplier "${supplier.name}" — it has ${supplier.items.length} item(s) assigned. Reassign or remove them first.`,
       );
     }
     await this.supplierRepository.remove(supplier);

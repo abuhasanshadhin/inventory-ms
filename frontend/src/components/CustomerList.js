@@ -4,6 +4,10 @@ import { FaEdit, FaTrash, FaPlus, FaUsers, FaSearch } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { TableSkeleton } from './Skeleton';
 import Modal from './Modal';
+import Pagination from './Pagination';
+
+const DEFAULT_PAGE_SIZE = 20;
+const PAGE_OPTIONS = [10, 20, 50, 100];
 
 function CustomerList() {
   const [customers, setCustomers] = useState([]);
@@ -11,17 +15,21 @@ function CustomerList() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
   const [formData, setFormData] = useState({ name: '', phone: '', email: '', address: '' });
 
-  useEffect(() => {
-    loadCustomers();
-  }, []);
+  useEffect(() => { loadCustomers(); }, [page, pageSize]);
 
-  const loadCustomers = async () => {
+  const loadCustomers = async (p = page, limit = pageSize) => {
     try {
       setLoading(true);
-      const res = await getCustomers(search || undefined);
-      setCustomers(res.data);
+      const res = await getCustomers({ search: search || undefined, page: p, limit });
+      setCustomers(res.data.data);
+      setTotalPages(res.data.totalPages);
+      setTotalItems(res.data.total);
     } catch (error) {
       toast.error('Failed to load customers');
     } finally {
@@ -102,7 +110,7 @@ function CustomerList() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="page-title">Customers</h1>
-          <p className="page-subtitle">{customers.length} customers</p>
+          <p className="page-subtitle">{totalItems} customers</p>
         </div>
         <button onClick={() => setShowForm(true)} className="btn-primary">
           <FaPlus className="text-xs" /> Add Customer
@@ -119,11 +127,11 @@ function CustomerList() {
               placeholder="Search by name, phone, or email..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              onKeyPress={(e) => e.key === 'Enter' && loadCustomers()}
+              onKeyPress={(e) => e.key === 'Enter' && (setPage(1), loadCustomers(1))}
               className="input-field !pl-10"
             />
           </div>
-          <button onClick={loadCustomers} className="btn-primary">Search</button>
+          <button onClick={() => { setPage(1); loadCustomers(1); }} className="btn-primary">Search</button>
         </div>
       </div>
 
@@ -155,6 +163,14 @@ function CustomerList() {
         </form>
       </Modal>
 
+      {/* Page Size Selector */}
+      <div className="flex items-center gap-2 mb-4">
+        <label className="text-sm text-gray-500">Rows per page:</label>
+        <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }} className="input-field w-auto text-sm py-1">
+          {PAGE_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+        </select>
+      </div>
+
       {/* Customer Table */}
       <div className="table-container">
         <div className="overflow-x-auto">
@@ -181,7 +197,7 @@ function CustomerList() {
               ) : (
                 customers.map((customer, index) => (
                   <tr key={customer.id} className="table-row">
-                    <td className="px-5 py-3.5 text-sm text-gray-500">{index + 1}</td>
+                    <td className="px-5 py-3.5 text-sm text-gray-500">{(page - 1) * pageSize + index + 1}</td>
                     <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 bg-violet-50 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -213,6 +229,7 @@ function CustomerList() {
             </tbody>
           </table>
         </div>
+        <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} totalItems={totalItems} pageSize={pageSize} />
       </div>
     </div>
   );

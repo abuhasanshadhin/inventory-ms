@@ -7,7 +7,8 @@ import Pagination from './Pagination';
 import { TableSkeleton } from './Skeleton';
 import InventoryForm from './InventoryForm';
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 20;
+const PAGE_OPTIONS = [10, 20, 50, 100];
 
 function InventoryList() {
   const [items, setItems] = useState([]);
@@ -16,17 +17,18 @@ function InventoryList() {
   const [categoryFilter, setCategoryFilter] = useState(null);
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [totalPages, setTotalPages] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [editingItemId, setEditingItemId] = useState(null);
 
-  useEffect(() => { loadData(); }, [page]);
+  useEffect(() => { loadData(); }, [page, pageSize]);
 
-  const loadData = async (p = page) => {
+  const loadData = async (p = page, limit = pageSize) => {
     try {
       setLoading(true);
-      const params = { page: p, limit: PAGE_SIZE };
+      const params = { page: p, limit };
       if (search) params.search = search;
       if (categoryFilter) params.categoryId = categoryFilter;
       if (statusFilter) params.status = statusFilter;
@@ -125,7 +127,7 @@ function InventoryList() {
               setCategoryFilter(val);
               setPage(1);
               setTimeout(() => {
-                const params = { page: 1, limit: PAGE_SIZE };
+                const params = { page: 1, limit: pageSize };
                 if (search) params.search = search;
                 if (val) params.categoryId = val;
                 if (statusFilter) params.status = statusFilter;
@@ -155,6 +157,14 @@ function InventoryList() {
             <FaFilter className="text-xs" /> Filter
           </button>
         </div>
+      </div>
+
+      {/* Page Size Selector */}
+      <div className="flex items-center gap-2 mb-4">
+        <label className="text-sm text-gray-500">Rows per page:</label>
+        <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }} className="input-field w-auto text-sm py-1">
+          {PAGE_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+        </select>
       </div>
 
       {/* Items Table */}
@@ -196,7 +206,7 @@ function InventoryList() {
                     : null;
                   return (
                     <tr key={item.id} className="table-row">
-                      <td className="px-5 py-3.5 text-sm text-gray-500">{(page - 1) * PAGE_SIZE + index + 1}</td>
+                      <td className="px-5 py-3.5 text-sm text-gray-500">{(page - 1) * pageSize + index + 1}</td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-3">
                           <div className="w-9 h-9 bg-brand-50 rounded-lg flex items-center justify-center flex-shrink-0">
@@ -281,7 +291,7 @@ function InventoryList() {
           currentPage={page}
           totalPages={totalPages}
           totalItems={totalItems}
-          pageSize={PAGE_SIZE}
+          pageSize={pageSize}
           onPageChange={(p) => setPage(p)}
         />
       </div>

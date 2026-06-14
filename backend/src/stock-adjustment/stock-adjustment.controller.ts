@@ -3,6 +3,8 @@ import {
   Get,
   Post,
   Body,
+  Param,
+  Query,
   ParseIntPipe,
   UseGuards,
   Request,
@@ -18,8 +20,11 @@ export class StockAdjustmentController {
   constructor(private readonly adjustmentService: StockAdjustmentService) {}
 
   @Get()
-  findAll() {
-    return this.adjustmentService.findAll();
+  findAll(@Query("page") page?: string, @Query("limit") limit?: string) {
+    return this.adjustmentService.findAll({
+      page: page ? parseInt(page) : undefined,
+      limit: limit ? parseInt(limit) : undefined,
+    });
   }
 
   @Get("reasons")

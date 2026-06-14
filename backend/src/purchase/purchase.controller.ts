@@ -22,8 +22,16 @@ export class PurchaseController {
   constructor(private readonly purchaseService: PurchaseService) {}
 
   @Get()
-  findAll(@Request() req) {
-    return this.purchaseService.findAll(req.user.sub);
+  findAll(
+    @Request() req,
+    @Query("page") page?: string,
+    @Query("limit") limit?: string,
+  ) {
+    return this.purchaseService.findAll({
+      userId: req.user.sub,
+      page: page ? parseInt(page) : undefined,
+      limit: limit ? parseInt(limit) : undefined,
+    });
   }
 
   @Get("stats")

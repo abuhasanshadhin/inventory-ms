@@ -6,6 +6,7 @@ import {
   Delete,
   Body,
   Param,
+  Query,
   ParseIntPipe,
   UseGuards,
   Request,
@@ -28,8 +29,11 @@ export class OrganizationController {
 
   @Get()
   @Roles("super_admin")
-  findAll() {
-    return this.orgService.findAll();
+  findAll(@Query("page") page?: string, @Query("limit") limit?: string) {
+    return this.orgService.findAll({
+      page: page ? parseInt(page) : undefined,
+      limit: limit ? parseInt(limit) : undefined,
+    });
   }
 
   @Get("stats")

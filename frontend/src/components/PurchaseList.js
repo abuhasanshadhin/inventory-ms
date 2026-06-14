@@ -3,21 +3,29 @@ import { Link } from 'react-router-dom';
 import { getPurchases, updatePurchaseStatus } from '../services/api';
 import { FaPlus, FaEye, FaTruck, FaCheckCircle, FaClock, FaTimesCircle, FaArrowDown } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import Pagination from './Pagination';
+
+const DEFAULT_PAGE_SIZE = 20;
+const PAGE_OPTIONS = [10, 20, 50, 100];
 
 function PurchaseList() {
   const [purchases, setPurchases] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedPurchase, setSelectedPurchase] = useState(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
 
-  useEffect(() => {
-    loadPurchases();
-  }, []);
+  useEffect(() => { loadPurchases(); }, [page, pageSize]);
 
-  const loadPurchases = async () => {
+  const loadPurchases = async (p = page, limit = pageSize) => {
     try {
       setLoading(true);
-      const res = await getPurchases();
-      setPurchases(res.data);
+      const res = await getPurchases({ page: p, limit });
+      setPurchases(res.data.data);
+      setTotalPages(res.data.totalPages);
+      setTotalItems(res.data.total);
     } catch (error) {
       toast.error('Failed to load purchases');
     } finally {
@@ -92,6 +100,15 @@ function PurchaseList() {
           </Link>
         </div>
       ) : (
+        <>
+      {/* Page Size Selector */}
+      <div className="flex items-center gap-2 mb-4">
+        <label className="text-sm text-gray-500">Rows per page:</label>
+        <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }} className="input-field w-auto text-sm py-1">
+          {PAGE_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+        </select>
+      </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Purchase List */}
           <div className="lg:col-span-2">
@@ -120,7 +137,7 @@ function PurchaseList() {
                           className={`hover:bg-gray-50 cursor-pointer ${selectedPurchase?.id === purchase.id ? 'bg-blue-50' : ''}`}
                           onClick={() => setSelectedPurchase(purchase)}
                         >
-                          <td className="px-4 py-3 text-sm text-gray-500">{index + 1}</td>
+                          <td className="px-4 py-3 text-sm text-gray-500">{(page - 1) * pageSize + index + 1}</td>
                           <td className="px-4 py-3 font-medium text-blue-600">{purchase.orderNumber}</td>
                           <td className="px-4 py-3 text-sm text-gray-500">
                             {new Date(purchase.createdAt).toLocaleDateString()}
@@ -223,7 +240,10 @@ function PurchaseList() {
             )}
           </div>
         </div>
+        </>
       )}
+
+      <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} totalItems={totalItems} pageSize={pageSize} />
     </div>
   );
 }

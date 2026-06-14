@@ -2,6 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { getOrganizations, getOrganizationStats, getOrganizationDetail, getSubscriptionPlans, updateOrgPlan, toggleOrgActive, getPaymentGateways, togglePaymentGateway } from '../services/api';
 import { FaBuilding, FaUsers, FaCheckCircle, FaCalendarAlt, FaDollarSign, FaToggleOn, FaToggleOff, FaCrown, FaEye, FaTimes, FaSync, FaCreditCard, FaExclamationTriangle } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import Pagination from './Pagination';
+
+const DEFAULT_PAGE_SIZE = 20;
+const PAGE_OPTIONS = [10, 20, 50, 100];
 
 function SuperAdmin() {
   const [orgs, setOrgs] = useState([]);
@@ -14,14 +18,20 @@ function SuperAdmin() {
   const [changingPlan, setChangingPlan] = useState(false);
   const [activeTab, setActiveTab] = useState('organizations');
   const [gateways, setGateways] = useState([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => { loadData(); }, [page, pageSize]);
 
-  const loadData = async () => {
+  const loadData = async (p = page, limit = pageSize) => {
     try {
       setLoading(true);
-      const [orgsRes, statsRes, plansRes, gatewaysRes] = await Promise.all([getOrganizations(), getOrganizationStats(), getSubscriptionPlans(), getPaymentGateways()]);
-      setOrgs(orgsRes.data);
+      const [orgsRes, statsRes, plansRes, gatewaysRes] = await Promise.all([getOrganizations({ page: p, limit }), getOrganizationStats(), getSubscriptionPlans(), getPaymentGateways()]);
+      setOrgs(orgsRes.data.data);
+      setTotalPages(orgsRes.data.totalPages);
+      setTotalItems(orgsRes.data.total);
       setStats(statsRes.data);
       setPlans(plansRes.data);
       setGateways(gatewaysRes.data);
@@ -165,7 +175,13 @@ function SuperAdmin() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Organizations List */}
           <div className="lg:col-span-2 card">
-            <h2 className="text-xl font-semibold mb-4">Organizations ({orgs.length})</h2>
+            <h2 className="text-xl font-semibold mb-4">Organizations ({totalItems})</h2>
+            <div className="flex items-center gap-2 mb-4">
+              <label className="text-sm text-gray-500">Rows per page:</label>
+              <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }} className="input-field w-auto text-sm py-1">
+                {PAGE_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+              </select>
+            </div>
             <div className="overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
@@ -211,6 +227,8 @@ function SuperAdmin() {
               </table>
             </div>
           </div>
+
+          <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} totalItems={totalItems} pageSize={pageSize} />
 
           {/* Detail Panel */}
           <div>

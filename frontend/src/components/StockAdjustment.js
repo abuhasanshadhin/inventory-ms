@@ -4,11 +4,19 @@ import { FaPlus, FaMinus, FaHistory, FaExclamationTriangle } from 'react-icons/f
 import { toast } from 'react-toastify';
 import SearchableDropdown from './SearchableDropdown';
 import Modal from './Modal';
+import Pagination from './Pagination';
+
+const DEFAULT_PAGE_SIZE = 20;
+const PAGE_OPTIONS = [10, 20, 50, 100];
 
 function StockAdjustment() {
   const [items, setItems] = useState([]);
   const [adjustments, setAdjustments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({
     inventoryItemId: '',
@@ -28,20 +36,20 @@ function StockAdjustment() {
     { value: 'other', label: 'Other', icon: '📝' },
   ];
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  useEffect(() => { loadData(); }, [page, pageSize]);
 
-  const loadData = async () => {
+  const loadData = async (p = page, limit = pageSize) => {
     try {
       setLoading(true);
       const [itemsRes, adjRes] = await Promise.all([
         getInventoryItems(),
-        getStockAdjustments(),
+        getStockAdjustments({ page: p, limit }),
       ]);
       const inventoryResult = itemsRes.data;
       setItems(Array.isArray(inventoryResult) ? inventoryResult : inventoryResult.data || []);
-      setAdjustments(adjRes.data);
+      setAdjustments(adjRes.data.data);
+      setTotalPages(adjRes.data.totalPages);
+      setTotalItems(adjRes.data.total);
     } catch (error) {
       toast.error('Failed to load data');
     } finally {
@@ -223,6 +231,14 @@ function StockAdjustment() {
       </Modal>
 
       {/* Adjustment History */}
+      {/* Page Size Selector */}
+      <div className="flex items-center gap-2 mb-4">
+        <label className="text-sm text-gray-500">Rows per page:</label>
+        <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }} className="input-field w-auto text-sm py-1">
+          {PAGE_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
+        </select>
+      </div>
+
       <div className="card">
         <h2 className="text-xl font-semibold mb-4 flex items-center">
           <FaHistory className="mr-2" /> Adjustment History
@@ -251,7 +267,7 @@ function StockAdjustment() {
               <tbody className="divide-y divide-gray-200">
                 {adjustments.map((adj, index) => (
                   <tr key={adj.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 text-sm text-gray-500">{index + 1}</td>
+                    <td className="px-4 py-3 text-sm text-gray-500">{(page - 1) * pageSize + index + 1}</td>
                     <td className="px-4 py-3 text-sm font-medium text-blue-600">{adj.adjustmentNumber}</td>
                     <td className="px-4 py-3 text-sm text-gray-500">
                       {new Date(adj.createdAt).toLocaleDateString()}
@@ -273,6 +289,8 @@ function StockAdjustment() {
           </div>
         )}
       </div>
+
+      <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} totalItems={totalItems} pageSize={pageSize} />
     </div>
   );
 }

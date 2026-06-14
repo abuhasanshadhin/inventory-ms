@@ -1,8 +1,12 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Customer } from './customer.entity';
-import { CreateCustomerDto, UpdateCustomerDto } from './dto/customer.dto';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { Customer } from "./customer.entity";
+import { CreateCustomerDto, UpdateCustomerDto } from "./dto/customer.dto";
 
 @Injectable()
 export class CustomerService {
@@ -11,13 +15,33 @@ export class CustomerService {
     private customerRepository: Repository<Customer>,
   ) {}
 
-  async findAll(search?: string): Promise<Customer[]> {
-    const qb = this.customerRepository.createQueryBuilder('customer');
-    if (search) {
-      qb.where('customer.name LIKE :search OR customer.phone LIKE :search OR customer.email LIKE :search',
-        { search: `%${search}%` });
+  async findAll(query?: {
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{
+    data: Customer[];
+    total: number;
+    page: number;
+    totalPages: number;
+  }> {
+    const page = query?.page || 1;
+    const limit = query?.limit || 20;
+    const skip = (page - 1) * limit;
+
+    const qb = this.customerRepository.createQueryBuilder("customer");
+    if (query?.search) {
+      qb.where(
+        "customer.name LIKE :search OR customer.phone LIKE :search OR customer.email LIKE :search",
+        { search: `%${query.search}%` },
+      );
     }
-    return qb.orderBy('customer.name', 'ASC').getMany();
+    qb.orderBy("customer.name", "ASC");
+
+    const total = await qb.getCount();
+    const data = await qb.skip(skip).take(limit).getMany();
+
+    return { data, total, page, totalPages: Math.ceil(total / limit) };
   }
 
   async findOne(id: number): Promise<Customer> {
@@ -28,28 +52,42 @@ export class CustomerService {
     return customer;
   }
 
-  async findOrCreate(data: { name?: string; phone?: string; email?: string }): Promise<Customer> {
+  async findOrCreate(data: {
+    name?: string;
+    phone?: string;
+    email?: string;
+  }): Promise<Customer> {
     // Try to find existing customer by phone or email
     if (data.phone) {
-      const existing = await this.customerRepository.findOne({ where: { phone: data.phone } });
+      const existing = await this.customerRepository.findOne({
+        where: { phone: data.phone },
+      });
       if (existing) return existing;
     }
     if (data.email) {
-      const existing = await this.customerRepository.findOne({ where: { email: data.email } });
+      const existing = await this.customerRepository.findOne({
+        where: { email: data.email },
+      });
       if (existing) return existing;
     }
     // If name provided and it's not "Walk-in", create new customer
-    if (data.name && data.name !== 'Walk-in Customer') {
-      return this.create({ name: data.name, phone: data.phone, email: data.email });
+    if (data.name && data.name !== "Walk-in Customer") {
+      return this.create({
+        name: data.name,
+        phone: data.phone,
+        email: data.email,
+      });
     }
     // Return walk-in customer
     return this.getWalkInCustomer();
   }
 
   async getWalkInCustomer(): Promise<Customer> {
-    let walkIn = await this.customerRepository.findOne({ where: { name: 'Walk-in Customer' } });
+    let walkIn = await this.customerRepository.findOne({
+      where: { name: "Walk-in Customer" },
+    });
     if (!walkIn) {
-      walkIn = this.customerRepository.create({ name: 'Walk-in Customer' });
+      walkIn = this.customerRepository.create({ name: "Walk-in Customer" });
       await this.customerRepository.save(walkIn);
     }
     return walkIn;
@@ -68,8 +106,8 @@ export class CustomerService {
 
   async remove(id: number): Promise<void> {
     const customer = await this.findOne(id);
-    if (customer.name === 'Walk-in Customer') {
-      throw new BadRequestException('Cannot delete Walk-in Customer');
+    if (customer.name === "Walk-in Customer") {
+      throw new BadRequestException("Cannot delete Walk-in Customer");
     }
     await this.customerRepository.remove(customer);
   }
@@ -82,7 +120,7 @@ export class CustomerService {
         totalPurchases: () => `totalPurchases + ${amount}`,
         totalOrders: () => `totalOrders + 1`,
       })
-      .where('id = :id', { id })
+      .where("id = :id", { id })
       .execute();
   }
 }

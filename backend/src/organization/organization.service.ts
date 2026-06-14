@@ -26,8 +26,26 @@ export class OrganizationService {
     private planRepository: Repository<SubscriptionPlan>,
   ) {}
 
-  async findAll(): Promise<Organization[]> {
-    return this.orgRepository.find({ order: { createdAt: "DESC" } });
+  async findAll(query?: {
+    page?: number;
+    limit?: number;
+  }): Promise<{
+    data: Organization[];
+    total: number;
+    page: number;
+    totalPages: number;
+  }> {
+    const page = query?.page || 1;
+    const limit = query?.limit || 20;
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await this.orgRepository.findAndCount({
+      order: { createdAt: "DESC" },
+      skip,
+      take: limit,
+    });
+
+    return { data, total, page, totalPages: Math.ceil(total / limit) };
   }
 
   async findOne(id: number): Promise<Organization> {

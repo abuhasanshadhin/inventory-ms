@@ -1,9 +1,13 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { StockAdjustment } from './stock-adjustment.entity';
-import { InventoryItem } from '../inventory/inventory.entity';
-import { CreateStockAdjustmentDto } from './dto/stock-adjustment.dto';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { StockAdjustment } from "./stock-adjustment.entity";
+import { InventoryItem } from "../inventory/inventory.entity";
+import { CreateStockAdjustmentDto } from "./dto/stock-adjustment.dto";
 
 @Injectable()
 export class StockAdjustmentService {
@@ -14,17 +18,33 @@ export class StockAdjustmentService {
     private inventoryRepository: Repository<InventoryItem>,
   ) {}
 
-  async findAll(): Promise<StockAdjustment[]> {
-    return this.adjustmentRepository.find({
-      relations: ['inventoryItem', 'user'],
-      order: { createdAt: 'DESC' },
+  async findAll(query?: {
+    page?: number;
+    limit?: number;
+  }): Promise<{
+    data: StockAdjustment[];
+    total: number;
+    page: number;
+    totalPages: number;
+  }> {
+    const page = query?.page || 1;
+    const limit = query?.limit || 20;
+    const skip = (page - 1) * limit;
+
+    const [data, total] = await this.adjustmentRepository.findAndCount({
+      relations: ["inventoryItem", "user"],
+      order: { createdAt: "DESC" },
+      skip,
+      take: limit,
     });
+
+    return { data, total, page, totalPages: Math.ceil(total / limit) };
   }
 
   async findOne(id: number): Promise<StockAdjustment> {
     const adjustment = await this.adjustmentRepository.findOne({
       where: { id },
-      relations: ['inventoryItem', 'user'],
+      relations: ["inventoryItem", "user"],
     });
     if (!adjustment) {
       throw new NotFoundException(`Adjustment with ID ${id} not found`);
@@ -32,13 +52,18 @@ export class StockAdjustmentService {
     return adjustment;
   }
 
-  async create(createDto: CreateStockAdjustmentDto, userId: number): Promise<StockAdjustment> {
+  async create(
+    createDto: CreateStockAdjustmentDto,
+    userId: number,
+  ): Promise<StockAdjustment> {
     const item = await this.inventoryRepository.findOne({
       where: { id: createDto.inventoryItemId },
     });
 
     if (!item) {
-      throw new NotFoundException(`Inventory item ${createDto.inventoryItemId} not found`);
+      throw new NotFoundException(
+        `Inventory item ${createDto.inventoryItemId} not found`,
+      );
     }
 
     const previousQuantity = item.quantity;
@@ -46,13 +71,13 @@ export class StockAdjustmentService {
 
     if (newQuantity < 0) {
       throw new BadRequestException(
-        `Cannot reduce stock below 0. Current: ${previousQuantity}, Adjustment: ${createDto.quantityChange}`
+        `Cannot reduce stock below 0. Current: ${previousQuantity}, Adjustment: ${createDto.quantityChange}`,
       );
     }
 
     // Generate adjustment number
     const count = await this.adjustmentRepository.count();
-    const adjustmentNumber = `ADJ-${String(count + 1).padStart(6, '0')}`;
+    const adjustmentNumber = `ADJ-${String(count + 1).padStart(6, "0")}`;
 
     // Update inventory quantity
     item.quantity = newQuantity;
@@ -74,6 +99,14 @@ export class StockAdjustmentService {
   }
 
   async getReasons(): Promise<string[]> {
-    return ['damaged', 'expired', 'theft', 'audit_correction', 'return', 'sample', 'other'];
+    return [
+      "damaged",
+      "expired",
+      "theft",
+      "audit_correction",
+      "return",
+      "sample",
+      "other",
+    ];
   }
 }

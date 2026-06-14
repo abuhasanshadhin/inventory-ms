@@ -52,14 +52,14 @@ export const updateSupplier = (id, data) => api.put(`/suppliers/${id}`, data);
 export const deleteSupplier = (id) => api.delete(`/suppliers/${id}`);
 
 // Customers
-export const getCustomers = (search) => api.get('/customers', { params: { search } });
+export const getCustomers = (params) => api.get('/customers', { params });
 export const getCustomer = (id) => api.get(`/customers/${id}`);
 export const createCustomer = (data) => api.post('/customers', data);
 export const updateCustomer = (id, data) => api.put(`/customers/${id}`, data);
 export const deleteCustomer = (id) => api.delete(`/customers/${id}`);
 
 // Purchases (Stock IN)
-export const getPurchases = () => api.get('/purchases');
+export const getPurchases = (params) => api.get('/purchases', { params });
 export const getPurchase = (id) => api.get(`/purchases/${id}`);
 export const createPurchase = (data) => api.post('/purchases', data);
 export const updatePurchaseStatus = (id, status) => api.put(`/purchases/${id}/status`, { status });
@@ -73,7 +73,7 @@ export const updateSaleStatus = (id, status) => api.put(`/sales/${id}/status`, {
 export const getSaleStats = () => api.get('/sales/stats');
 
 // Stock Adjustments
-export const getStockAdjustments = () => api.get('/stock-adjustments');
+export const getStockAdjustments = (params) => api.get('/stock-adjustments', { params });
 export const createStockAdjustment = (data) => api.post('/stock-adjustments', data);
 export const getAdjustmentReasons = () => api.get('/stock-adjustments/reasons');
 

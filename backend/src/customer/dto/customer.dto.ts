@@ -1,4 +1,5 @@
-import { IsString, IsOptional, IsEmail } from 'class-validator';
+import { IsString, IsOptional, IsEmail } from "class-validator";
+import { Transform } from "class-transformer";
 
 export class CreateCustomerDto {
   @IsString()
@@ -8,6 +9,7 @@ export class CreateCustomerDto {
   @IsOptional()
   phone?: string;
 
+  @Transform(({ value }) => (value === "" ? undefined : value))
   @IsEmail()
   @IsOptional()
   email?: string;
@@ -26,6 +28,7 @@ export class UpdateCustomerDto {
   @IsOptional()
   phone?: string;
 
+  @Transform(({ value }) => (value === "" ? undefined : value))
   @IsEmail()
   @IsOptional()
   email?: string;

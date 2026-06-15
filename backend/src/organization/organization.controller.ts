@@ -29,10 +29,19 @@ export class OrganizationController {
 
   @Get()
   @Roles("super_admin")
-  findAll(@Query("page") page?: string, @Query("limit") limit?: string) {
+  findAll(
+    @Query("page") page?: string,
+    @Query("limit") limit?: string,
+    @Query("search") search?: string,
+    @Query("isActive") isActive?: string,
+    @Query("planSlug") planSlug?: string,
+  ) {
     return this.orgService.findAll({
       page: page ? parseInt(page) : undefined,
       limit: limit ? parseInt(limit) : undefined,
+      search,
+      isActive: isActive !== undefined ? isActive === "true" : undefined,
+      planSlug,
     });
   }
 

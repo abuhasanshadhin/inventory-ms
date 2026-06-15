@@ -5,7 +5,7 @@ import {
   ConflictException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { Repository } from "typeorm";
+import { Repository, DataSource } from "typeorm";
 import * as bcrypt from "bcryptjs";
 import { Organization } from "./organization.entity";
 import { User } from "../auth/user.entity";
@@ -24,11 +24,15 @@ export class OrganizationService {
     private userRepository: Repository<User>,
     @InjectRepository(SubscriptionPlan)
     private planRepository: Repository<SubscriptionPlan>,
+    private dataSource: DataSource,
   ) {}
 
   async findAll(query?: {
     page?: number;
     limit?: number;
+    search?: string;
+    isActive?: boolean;
+    planSlug?: string;
   }): Promise<{
     data: Organization[];
     total: number;
@@ -39,11 +43,24 @@ export class OrganizationService {
     const limit = query?.limit || 20;
     const skip = (page - 1) * limit;
 
-    const [data, total] = await this.orgRepository.findAndCount({
-      order: { createdAt: "DESC" },
-      skip,
-      take: limit,
-    });
+    const qb = this.orgRepository.createQueryBuilder("org");
+
+    if (query?.search) {
+      qb.where("org.name LIKE :search OR org.slug LIKE :search", {
+        search: `%${query.search}%`,
+      });
+    }
+    if (query?.isActive !== undefined) {
+      qb.andWhere("org.isActive = :isActive", { isActive: query.isActive });
+    }
+    if (query?.planSlug) {
+      qb.andWhere("org.planSlug = :planSlug", { planSlug: query.planSlug });
+    }
+
+    qb.orderBy("org.createdAt", "DESC");
+
+    const total = await qb.getCount();
+    const data = await qb.skip(skip).take(limit).getMany();
 
     return { data, total, page, totalPages: Math.ceil(total / limit) };
   }
@@ -120,7 +137,59 @@ export class OrganizationService {
 
   async remove(id: number): Promise<void> {
     const org = await this.findOne(id);
-    await this.orgRepository.remove(org);
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+    try {
+      // Step 1: Delete child records linked via parent FK (no direct organizationId)
+      await queryRunner.query(
+        `DELETE FROM "sale_item" WHERE "saleId" IN (SELECT id FROM "sale" WHERE "organizationId" = $1)`,
+        [id],
+      );
+      await queryRunner.query(
+        `DELETE FROM "purchase_item" WHERE "purchaseId" IN (SELECT id FROM "purchase" WHERE "organizationId" = $1)`,
+        [id],
+      );
+
+      // Step 2: Delete entities with direct organizationId column
+      const orgScopedTables = [
+        "stock_adjustment",
+        "item_variation",
+        "inventory_batch",
+        "inventory_item",
+        "sale",
+        "purchase",
+        "category",
+        "customer",
+        "supplier",
+        "warehouse",
+        "team_invitation",
+        "organization_subscription",
+      ];
+      for (const table of orgScopedTables) {
+        await queryRunner.query(
+          `DELETE FROM "${table}" WHERE "organizationId" = $1`,
+          [id],
+        );
+      }
+
+      // Step 3: Delete users in this org
+      await queryRunner.query(
+        `DELETE FROM "user" WHERE "organizationId" = $1`,
+        [id],
+      );
+
+      // Step 4: Delete the organization itself
+      await queryRunner.query(`DELETE FROM "organization" WHERE "id" = $1`, [
+        id,
+      ]);
+      await queryRunner.commitTransaction();
+    } catch (err) {
+      await queryRunner.rollbackTransaction();
+      throw err;
+    } finally {
+      await queryRunner.release();
+    }
   }
 
   async getOrgStats(): Promise<{

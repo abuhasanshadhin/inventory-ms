@@ -78,11 +78,12 @@ export const createStockAdjustment = (data) => api.post('/stock-adjustments', da
 export const getAdjustmentReasons = () => api.get('/stock-adjustments/reasons');
 
 // Organizations (SaaS)
-export const getOrganizations = () => api.get('/organizations');
+export const getOrganizations = (params) => api.get('/organizations', { params });
 export const getOrganization = (id) => api.get(`/organizations/${id}`);
 export const getOrganizationDetail = (id) => api.get(`/organizations/${id}/detail`);
 export const createOrganization = (data) => api.post('/organizations', data);
 export const updateOrganization = (id, data) => api.put(`/organizations/${id}`, data);
+export const deleteOrganization = (id) => api.delete(`/organizations/${id}`);
 export const getOrganizationStats = () => api.get('/organizations/stats');
 export const getSubscriptionPlans = () => api.get('/organizations/plans');
 export const updateOrgPlan = (id, planSlug) => api.put(`/organizations/${id}/plan`, { planSlug });

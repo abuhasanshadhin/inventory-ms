@@ -41,7 +41,7 @@ function Sidebar({ collapsed, setCollapsed }) {
 
   // Regular org user nav items
   const orgNavItems = [
-    { to: '/', icon: <FaChartBar />, label: 'Dashboard' },
+    { to: '/', icon: <FaChartBar />, label: 'Dashboard', end: true },
     { to: '/inventory', icon: <FaBoxes />, label: 'Inventory' },
     { to: '/sales', icon: <FaMoneyBillWave />, label: 'Sales' },
     { to: '/purchases', icon: <FaShoppingCart />, label: 'Purchases' },
@@ -67,7 +67,7 @@ function Sidebar({ collapsed, setCollapsed }) {
 
   // Super admin nav items — platform management only
   const superAdminNavItems = [
-    { to: '/super-admin', icon: <FaChartBar />, label: 'Dashboard' },
+    { to: '/super-admin', icon: <FaChartBar />, label: 'Dashboard', end: true },
     { to: '/super-admin/organizations', icon: <FaBuilding />, label: 'Organizations' },
     { to: '/super-admin/plans', icon: <FaCrown />, label: 'Subscription Plans' },
   ];
@@ -77,7 +77,9 @@ function Sidebar({ collapsed, setCollapsed }) {
 
   const NavItem = ({ item }) => {
     const isParentActive = item.children && item.children.some(c => location.pathname === c.to);
-    const isActive = item.end ? location.pathname === item.to : (!item.children && location.pathname === item.to || (item.to !== '/' && !item.children && location.pathname.startsWith(item.to + '/')));
+    const hasChildren = !!item.children;
+    const isExact = location.pathname === item.to;
+    const isActive = item.end ? isExact : !hasChildren && (isExact || (item.to !== '/' && location.pathname.startsWith(item.to + '/')));
     const [open, setOpen] = useState(isParentActive);
 
     if (item.children) {

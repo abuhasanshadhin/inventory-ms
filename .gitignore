@@ -11,12 +11,9 @@ build/
 out/
 
 # Environment files
-.env
-.env.local
 .env.*.local
 
 # IDE / Editor
-.vscode/
 .idea/
 *.swp
 *.swo
@@ -41,3 +38,4 @@ Thumbs.db
 # SQLite databases
 *.sqlite
 *.sqlite3
+config.bat

@@ -54,8 +54,8 @@ function ActionDropdown({ actions, align = 'right' }) {
                         onClick={() => { setOpen(false); action.onClick(); }}
                         disabled={action.disabled}
                         className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors disabled:opacity-50 ${action.danger
-                                ? 'text-red-600 hover:bg-red-50'
-                                : 'text-gray-700 hover:bg-gray-50'
+                            ? 'text-red-600 hover:bg-red-50'
+                            : 'text-gray-700 hover:bg-gray-50'
                             }`}
                     >
                         <span className={`text-sm ${action.danger ? 'text-red-400' : 'text-gray-400'}`}>

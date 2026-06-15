@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Link, useLocation, Navigate } f
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ConfirmProvider } from './components/ConfirmDialog';
 import Login from './components/Login';
 import Onboarding from './components/Onboarding';
 import Dashboard from './components/Dashboard';
@@ -257,16 +258,18 @@ function AppLayout() {
 function App() {
   return (
     <AuthProvider>
-      <SocketProvider>
-        <Router>
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
-            <Route path="/*" element={<ProtectedRoute><AppLayout /></ProtectedRoute>} />
-          </Routes>
-          <ToastContainer position="top-right" autoClose={3000} theme="colored" />
-        </Router>
-      </SocketProvider>
+      <ConfirmProvider>
+        <SocketProvider>
+          <Router>
+            <Routes>
+              <Route path="/login" element={<Login />} />
+              <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
+              <Route path="/*" element={<ProtectedRoute><AppLayout /></ProtectedRoute>} />
+            </Routes>
+            <ToastContainer position="top-right" autoClose={3000} theme="colored" />
+          </Router>
+        </SocketProvider>
+      </ConfirmProvider>
     </AuthProvider>
   );
 }

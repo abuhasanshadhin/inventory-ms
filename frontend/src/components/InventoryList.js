@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { getInventoryItems, deleteInventoryItem, getCategories } from '../services/api';
 import { FaEdit, FaTrash, FaSearch, FaPlus, FaFilter, FaBoxes } from 'react-icons/fa';
+import ActionDropdown from './ActionDropdown';
 import { toast } from 'react-toastify';
+import { useConfirm } from './ConfirmDialog';
 import { useSocket } from '../contexts/SocketContext';
 import SearchableDropdown from './SearchableDropdown';
 import Pagination from './Pagination';
@@ -12,6 +14,7 @@ const DEFAULT_PAGE_SIZE = 20;
 const PAGE_OPTIONS = [10, 20, 50, 100];
 
 function InventoryList() {
+  const confirm = useConfirm();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -56,7 +59,7 @@ function InventoryList() {
   };
 
   const handleDelete = async (id, name) => {
-    if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
+    if (await confirm({ message: `Are you sure you want to delete "${name}"?` })) {
       try {
         await deleteInventoryItem(id);
         toast.success('Item deleted successfully');
@@ -180,124 +183,111 @@ function InventoryList() {
 
       {/* Items Table */}
       <div className="table-container">
-        <div className="overflow-x-auto">
-          <table className="min-w-full">
-            <thead className="table-header">
+        <table className="min-w-full">
+          <thead className="table-header">
+            <tr>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider sticky-col-left">#</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Item</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">SKU</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Category</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Subcategory</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Cost</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Price</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Margin</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Qty</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Stock</th>
+              <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider sticky-col-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.length === 0 ? (
               <tr>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">#</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Item</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">SKU</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Category</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Subcategory</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Cost</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Price</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Margin</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Qty</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Stock</th>
-                <th className="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+                <td colSpan="12" className="px-5 py-16 text-center">
+                  <FaBoxes className="text-4xl text-gray-200 mx-auto mb-3" />
+                  <p className="text-sm font-medium text-gray-400">No inventory items found</p>
+                  <button onClick={() => { setEditingItemId(null); setShowForm(true); }} className="text-brand-600 hover:text-brand-700 text-sm font-medium mt-1 inline-block">
+                    Add your first item
+                  </button>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {items.length === 0 ? (
-                <tr>
-                  <td colSpan="12" className="px-5 py-16 text-center">
-                    <FaBoxes className="text-4xl text-gray-200 mx-auto mb-3" />
-                    <p className="text-sm font-medium text-gray-400">No inventory items found</p>
-                    <button onClick={() => { setEditingItemId(null); setShowForm(true); }} className="text-brand-600 hover:text-brand-700 text-sm font-medium mt-1 inline-block">
-                      Add your first item
-                    </button>
-                  </td>
-                </tr>
-              ) : (
-                items.map((item, index) => {
-                  const stock = getStockStatus(item.quantity, item.reorderLevel);
-                  const margin = item.costPrice > 0
-                    ? ((Number(item.price) - Number(item.costPrice)) / Number(item.costPrice) * 100).toFixed(1)
-                    : null;
-                  return (
-                    <tr key={item.id} className="table-row">
-                      <td className="px-5 py-3.5 text-sm text-gray-500">{(page - 1) * pageSize + index + 1}</td>
-                      <td className="px-5 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 bg-brand-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                            <FaBoxes className="text-brand-500 text-xs" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold text-gray-900 truncate">{item.name}</p>
-                            {item.hasVariations && item.variations?.length > 0 && (
-                              <div className="mt-0.5 space-y-0.5">
-                                {item.variations.map(v => (
-                                  <p key={v.id} className="text-[11px] text-brand-600">
-                                    └ {v.name} ({v.sku}) — {v.quantity} stock
-                                    {v.price ? ` — $${Number(v.price).toFixed(2)}` : ''}
-                                  </p>
-                                ))}
-                              </div>
-                            )}
-                            {item.description && !item.hasVariations && (
-                              <p className="text-xs text-gray-400 truncate max-w-[200px]">{item.description}</p>
-                            )}
-                          </div>
+            ) : (
+              items.map((item, index) => {
+                const stock = getStockStatus(item.quantity, item.reorderLevel);
+                const margin = item.costPrice > 0
+                  ? ((Number(item.price) - Number(item.costPrice)) / Number(item.costPrice) * 100).toFixed(1)
+                  : null;
+                return (
+                  <tr key={item.id} className="table-row">
+                    <td className="px-5 py-3.5 text-sm text-gray-500 sticky-col-left">{(page - 1) * pageSize + index + 1}</td>
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 bg-brand-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                          <FaBoxes className="text-brand-500 text-xs" />
                         </div>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        <span className="text-xs font-mono text-gray-500 bg-gray-100 px-2 py-0.5 rounded inline-block whitespace-nowrap">{item.sku}</span>
-                      </td>
-                      <td className="px-5 py-3.5 text-sm text-gray-500">{item.category?.name || '—'}</td>
-                      <td className="px-5 py-3.5 text-sm text-gray-500">{item.subcategory?.name || '—'}</td>
-                      <td className="px-5 py-3.5">
-                        {item.batchInfo?.batchCount > 0 ? (
-                          <div>
-                            <p className="text-sm font-medium text-gray-900">${Number(item.batchInfo.oldestCost).toFixed(2)}</p>
-                            {item.batchInfo.batchCount > 1 && (
-                              <p className="text-[11px] text-gray-400">{item.batchInfo.batchCount} batches</p>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-sm text-gray-400">${Number(item.costPrice || 0).toFixed(2)}</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5 text-sm font-semibold text-gray-900">${Number(item.price).toFixed(2)}</td>
-                      <td className="px-5 py-3.5 text-sm">
-                        {margin !== null ? (
-                          <span className={Number(item.price) > Number(item.costPrice) ? 'text-emerald-600 font-medium' : 'text-red-600 font-medium'}>
-                            {margin}%
-                          </span>
-                        ) : (
-                          <span className="text-gray-300">—</span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5 text-sm font-medium text-gray-700">{item.quantity}</td>
-                      <td className="px-5 py-3.5">
-                        <span className={`badge ${getStatusBadge(item.status)}`}>{item.status}</span>
-                      </td>
-                      <td className={`px-5 py-3.5 text-sm ${stock.class}`}>{stock.text}</td>
-                      <td className="px-5 py-3.5 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            onClick={() => { setEditingItemId(item.id); setShowForm(true); }}
-                            className="p-1.5 text-gray-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition"
-                            title="Edit"
-                          >
-                            <FaEdit className="text-sm" />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(item.id, item.name)}
-                            className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
-                            title="Delete"
-                          >
-                            <FaTrash className="text-sm" />
-                          </button>
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-gray-900 truncate">{item.name}</p>
+                          {item.hasVariations && item.variations?.length > 0 && (
+                            <div className="mt-0.5 space-y-0.5">
+                              {item.variations.map(v => (
+                                <p key={v.id} className="text-[11px] text-brand-600">
+                                  └ {v.name} ({v.sku}) — {v.quantity} stock
+                                  {v.price ? ` — $${Number(v.price).toFixed(2)}` : ''}
+                                </p>
+                              ))}
+                            </div>
+                          )}
+                          {item.description && !item.hasVariations && (
+                            <p className="text-xs text-gray-400 truncate max-w-[200px]">{item.description}</p>
+                          )}
                         </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                      </div>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <span className="text-xs font-mono text-gray-500 bg-gray-100 px-2 py-0.5 rounded inline-block whitespace-nowrap">{item.sku}</span>
+                    </td>
+                    <td className="px-5 py-3.5 text-sm text-gray-500">{item.category?.name || '—'}</td>
+                    <td className="px-5 py-3.5 text-sm text-gray-500">{item.subcategory?.name || '—'}</td>
+                    <td className="px-5 py-3.5">
+                      {item.batchInfo?.batchCount > 0 ? (
+                        <div>
+                          <p className="text-sm font-medium text-gray-900">${Number(item.batchInfo.oldestCost).toFixed(2)}</p>
+                          {item.batchInfo.batchCount > 1 && (
+                            <p className="text-[11px] text-gray-400">{item.batchInfo.batchCount} batches</p>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-sm text-gray-400">${Number(item.costPrice || 0).toFixed(2)}</span>
+                      )}
+                    </td>
+                    <td className="px-5 py-3.5 text-sm font-semibold text-gray-900">${Number(item.price).toFixed(2)}</td>
+                    <td className="px-5 py-3.5 text-sm">
+                      {margin !== null ? (
+                        <span className={Number(item.price) > Number(item.costPrice) ? 'text-emerald-600 font-medium' : 'text-red-600 font-medium'}>
+                          {margin}%
+                        </span>
+                      ) : (
+                        <span className="text-gray-300">—</span>
+                      )}
+                    </td>
+                    <td className="px-5 py-3.5 text-sm font-medium text-gray-700">{item.quantity}</td>
+                    <td className="px-5 py-3.5">
+                      <span className={`badge ${getStatusBadge(item.status)}`}>{item.status}</span>
+                    </td>
+                    <td className={`px-5 py-3.5 text-sm ${stock.class}`}>{stock.text}</td>
+                    <td className="px-5 py-3.5 text-center sticky-col-right">
+                      <ActionDropdown actions={[
+                        { icon: <FaEdit />, label: 'Edit', onClick: () => { setEditingItemId(item.id); setShowForm(true); } },
+                        { divider: true },
+                        { icon: <FaTrash />, label: 'Delete', onClick: () => handleDelete(item.id, item.name), danger: true },
+                      ]} />
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
         <Pagination
           currentPage={page}
           totalPages={totalPages}

@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { getSuppliers, createSupplier, updateSupplier, deleteSupplier } from '../services/api';
 import { FaEdit, FaTrash, FaPlus, FaTruck } from 'react-icons/fa';
+import ActionDropdown from './ActionDropdown';
 import { toast } from 'react-toastify';
+import { useConfirm } from './ConfirmDialog';
 import { useSocket } from '../contexts/SocketContext';
 import { TableSkeleton } from './Skeleton';
 import Modal from './Modal';
@@ -11,6 +13,7 @@ const DEFAULT_PAGE_SIZE = 20;
 const PAGE_OPTIONS = [10, 20, 50, 100];
 
 function SupplierList() {
+  const confirm = useConfirm();
   const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -85,7 +88,7 @@ function SupplierList() {
   };
 
   const handleDelete = async (id, name) => {
-    if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
+    if (await confirm({ message: `Are you sure you want to delete "${name}"?` })) {
       try {
         await deleteSupplier(id);
         toast.success('Supplier deleted successfully');
@@ -173,62 +176,58 @@ function SupplierList() {
 
       {/* Suppliers Table */}
       <div className="table-container">
-        <div className="overflow-x-auto">
-          <table className="min-w-full">
-            <thead className="table-header">
+
+        <table className="min-w-full">
+          <thead className="table-header">
+            <tr>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase sticky-col-left">#</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Supplier</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Contact</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Email</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Phone</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Items</th>
+              <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase sticky-col-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {suppliers.length === 0 ? (
               <tr>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">#</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Supplier</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Contact</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Email</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Phone</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Items</th>
-                <th className="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                <td colSpan="7" className="px-5 py-16 text-center">
+                  <FaTruck className="text-4xl text-gray-200 mx-auto mb-3" />
+                  <p className="text-sm font-medium text-gray-400">No suppliers yet</p>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {suppliers.length === 0 ? (
-                <tr>
-                  <td colSpan="7" className="px-5 py-16 text-center">
-                    <FaTruck className="text-4xl text-gray-200 mx-auto mb-3" />
-                    <p className="text-sm font-medium text-gray-400">No suppliers yet</p>
+            ) : (
+              suppliers.map((supplier, index) => (
+                <tr key={supplier.id} className="table-row">
+                  <td className="px-5 py-3.5 text-sm text-gray-500 sticky-col-left">{(page - 1) * pageSize + index + 1}</td>
+                  <td className="px-5 py-3.5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 bg-emerald-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <FaTruck className="text-emerald-500 text-xs" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-gray-900">{supplier.name}</p>
+                        {supplier.address && <p className="text-xs text-gray-400 truncate max-w-[200px]">{supplier.address}</p>}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-5 py-3.5 text-sm text-gray-500">{supplier.contactPerson || '—'}</td>
+                  <td className="px-5 py-3.5 text-sm text-gray-500">{supplier.email || '—'}</td>
+                  <td className="px-5 py-3.5 text-sm text-gray-500">{supplier.phone || '—'}</td>
+                  <td className="px-5 py-3.5 text-sm text-gray-500">{supplier.items?.length || 0}</td>
+                  <td className="px-5 py-3.5 text-center sticky-col-right">
+                    <ActionDropdown actions={[
+                      { icon: <FaEdit />, label: 'Edit', onClick: () => handleEdit(supplier) },
+                      { divider: true },
+                      { icon: <FaTrash />, label: 'Delete', onClick: () => handleDelete(supplier.id, supplier.name), danger: true },
+                    ]} />
                   </td>
                 </tr>
-              ) : (
-                suppliers.map((supplier, index) => (
-                  <tr key={supplier.id} className="table-row">
-                    <td className="px-5 py-3.5 text-sm text-gray-500">{(page - 1) * pageSize + index + 1}</td>
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 bg-emerald-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                          <FaTruck className="text-emerald-500 text-xs" />
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold text-gray-900">{supplier.name}</p>
-                          {supplier.address && <p className="text-xs text-gray-400 truncate max-w-[200px]">{supplier.address}</p>}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5 text-sm text-gray-500">{supplier.contactPerson || '—'}</td>
-                    <td className="px-5 py-3.5 text-sm text-gray-500">{supplier.email || '—'}</td>
-                    <td className="px-5 py-3.5 text-sm text-gray-500">{supplier.phone || '—'}</td>
-                    <td className="px-5 py-3.5 text-sm text-gray-500">{supplier.items?.length || 0}</td>
-                    <td className="px-5 py-3.5 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => handleEdit(supplier)} className="p-1.5 text-gray-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition" title="Edit">
-                          <FaEdit className="text-sm" />
-                        </button>
-                        <button onClick={() => handleDelete(supplier.id, supplier.name)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Delete">
-                          <FaTrash className="text-sm" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+              ))
+            )}
+          </tbody>
+        </table>
         <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} totalItems={totalItems} pageSize={pageSize} />
       </div>
     </div>

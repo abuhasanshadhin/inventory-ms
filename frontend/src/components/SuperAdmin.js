@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { getOrganizations, getOrganizationDetail, getSubscriptionPlans, updateOrgPlan, toggleOrgActive, getPaymentGateways, togglePaymentGateway, getTeamMembers, createOrganization, updateOrganization, deleteOrganization } from '../services/api';
 import { FaBuilding, FaUsers, FaCrown, FaEye, FaTimes, FaSync, FaCreditCard, FaExclamationTriangle, FaToggleOn, FaToggleOff, FaArrowLeft, FaUserShield, FaUser, FaEnvelope, FaPlus, FaEdit, FaTrash, FaSearch, FaFilter } from 'react-icons/fa';
+import ActionDropdown from './ActionDropdown';
 import { toast } from 'react-toastify';
 import Pagination from './Pagination';
 import Modal from './Modal';
@@ -513,18 +514,18 @@ function SuperAdmin({ tab = 'organizations' }) {
               <table className="min-w-full divide-y divide-gray-200">
                 <thead className="bg-gray-50">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase sticky-col-left">#</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Plan</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Created</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                    <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase sticky-col-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
                   {orgs.map((org, index) => (
                     <tr key={org.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 text-sm text-gray-500">{index + 1}</td>
+                      <td className="px-4 py-3 text-sm text-gray-500 sticky-col-left">{index + 1}</td>
                       <td className="px-4 py-3">
                         <div className="font-medium text-gray-900">{org.name}</div>
                         <div className="text-xs text-gray-500">{org.slug}</div>
@@ -538,23 +539,18 @@ function SuperAdmin({ tab = 'organizations' }) {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-sm text-gray-500">{new Date(org.createdAt).toLocaleDateString()}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3 text-center sticky-col-right">
                         <div className="flex items-center gap-1">
-                          <button onClick={() => handleViewDetail(org)} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition" title="View Details">
-                            <FaEye className="text-sm" />
-                          </button>
-                          <button onClick={() => handleEditOrg(org)} className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="Edit">
-                            <FaEdit className="text-sm" />
-                          </button>
-                          <button onClick={() => handleToggleActive(org.id)} className={`p-1.5 rounded-lg transition ${org.isActive ? 'text-amber-600 hover:bg-amber-50' : 'text-green-600 hover:bg-green-50'}`} title={org.isActive ? 'Deactivate' : 'Activate'}>
-                            {org.isActive ? <FaToggleOn className="text-sm" /> : <FaToggleOff className="text-sm" />}
-                          </button>
-                          <button onClick={() => setDeleteConfirm(org)} className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition" title="Delete">
-                            <FaTrash className="text-sm" />
-                          </button>
                           <a href={`/super-admin/organizations/${org.id}/users`} className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="View Users">
                             <FaUsers className="text-sm" />
                           </a>
+                          <ActionDropdown actions={[
+                            { icon: <FaEye />, label: 'View Details', onClick: () => handleViewDetail(org) },
+                            { icon: <FaEdit />, label: 'Edit', onClick: () => handleEditOrg(org) },
+                            { icon: org.isActive ? <FaToggleOff /> : <FaToggleOn />, label: org.isActive ? 'Deactivate' : 'Activate', onClick: () => handleToggleActive(org.id) },
+                            { divider: true },
+                            { icon: <FaTrash />, label: 'Delete', onClick: () => setDeleteConfirm(org), danger: true },
+                          ]} />
                         </div>
                       </td>
                     </tr>

@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { getSubscriptionPlans, createOrganization } from '../services/api';
+import { getSubscriptionPlans, onboardOrganization } from '../services/api';
 import { FaBuilding, FaCheck } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 
 function Onboarding() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const [step, setStep] = useState(1);
   const [plans, setPlans] = useState([]);
   const [selectedPlan, setSelectedPlan] = useState(null);
@@ -37,11 +37,13 @@ function Onboarding() {
 
   const handleOrgChange = (e) => {
     const { name, value } = e.target;
-    const updates = { [name]: value };
-    if (name === 'name' && step === 1) {
-      updates.slug = generateSlug(value);
-    }
-    setOrgData(updates);
+    setOrgData((prev) => {
+      const updates = { ...prev, [name]: value };
+      if (name === 'name' && step === 1) {
+        updates.slug = generateSlug(value);
+      }
+      return updates;
+    });
   };
 
   const handleCreateOrg = async () => {
@@ -51,12 +53,8 @@ function Onboarding() {
     }
     try {
       setLoading(true);
-      await createOrganization({
-        createDto: orgData,
-        adminEmail: user.email,
-        adminPassword: 'current',
-        adminName: user.fullName,
-      });
+      await onboardOrganization(orgData);
+      await refreshUser();
       toast.success('Organization created! You can now manage your inventory.');
       navigate('/', { replace: true });
     } catch (error) {
@@ -78,9 +76,8 @@ function Onboarding() {
         <div className="flex justify-center mb-8">
           {[1, 2, 3].map((s) => (
             <div key={s} className="flex items-center">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${
-                step >= s ? 'bg-white text-blue-600' : 'bg-blue-400 text-white'
-              }`}>{s}</div>
+              <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold ${step >= s ? 'bg-white text-blue-600' : 'bg-blue-400 text-white'
+                }`}>{s}</div>
               {s < 3 && <div className={`w-16 h-1 ${step > s ? 'bg-white' : 'bg-blue-400'}`}></div>}
             </div>
           ))}
@@ -135,9 +132,8 @@ function Onboarding() {
               {plans.map((plan) => (
                 <div key={plan.id}
                   onClick={() => setSelectedPlan(plan.slug)}
-                  className={`border-2 rounded-xl p-4 cursor-pointer transition hover:shadow-lg ${
-                    selectedPlan === plan.slug ? 'border-blue-600 bg-blue-50' : 'border-gray-200'
-                  }`}>
+                  className={`border-2 rounded-xl p-4 cursor-pointer transition hover:shadow-lg ${selectedPlan === plan.slug ? 'border-blue-600 bg-blue-50' : 'border-gray-200'
+                    }`}>
                   <h3 className="font-bold text-lg">{plan.name}</h3>
                   <p className="text-2xl font-bold text-blue-600 mt-2">
                     ${plan.priceMonthly}

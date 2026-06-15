@@ -61,7 +61,8 @@
 
   /* ─── Tables ─── */
   .table-container {
-    @apply bg-white rounded-xl shadow-soft border border-gray-100 overflow-hidden;
+    @apply bg-white rounded-xl shadow-soft border border-gray-100;
+    overflow-x: auto;
   }
 
   .table-header {
@@ -70,6 +71,41 @@
 
   .table-row {
     @apply border-b border-gray-100 last:border-0 hover:bg-gray-50/50 transition-colors;
+  }
+
+  /* ─── Sticky Columns ─── */
+  .sticky-col-left {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+    background: linear-gradient(to right, #ffffff calc(100% - 3px), rgba(0, 0, 0, 0.1) 100%);
+    border-right: 1px solid rgba(0, 0, 0, 0.06);
+  }
+
+  thead .sticky-col-left {
+    background: linear-gradient(to right, #f9fafb calc(100% - 3px), rgba(0, 0, 0, 0.08) 100%);
+    border-right: 1px solid rgba(0, 0, 0, 0.08);
+  }
+
+  .sticky-col-right {
+    position: sticky;
+    right: 0;
+    z-index: 10;
+    background: linear-gradient(to left, #ffffff calc(100% - 3px), rgba(0, 0, 0, 0.1) 100%);
+    border-left: 1px solid rgba(0, 0, 0, 0.06);
+  }
+
+  thead .sticky-col-right {
+    background: linear-gradient(to left, #f9fafb calc(100% - 3px), rgba(0, 0, 0, 0.08) 100%);
+    border-left: 1px solid rgba(0, 0, 0, 0.08);
+  }
+
+  tr:hover .sticky-col-left {
+    background: linear-gradient(to right, #f9fafb calc(100% - 3px), rgba(0, 0, 0, 0.1) 100%);
+  }
+
+  tr:hover .sticky-col-right {
+    background: linear-gradient(to left, #f9fafb calc(100% - 3px), rgba(0, 0, 0, 0.1) 100%);
   }
 
   /* ─── Badges ─── */

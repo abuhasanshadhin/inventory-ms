@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { FaTimes, FaPrint, FaCheckCircle, FaClock, FaUndo, FaTimesCircle } from 'react-icons/fa';
+import { useConfirm } from './ConfirmDialog';
 
 function SaleDetailModal({ sale, onClose, onPrint, onStatusUpdate }) {
+    const confirm = useConfirm();
     const [status, setStatus] = useState(sale.status);
 
     const getStatusBadge = (s) => {
@@ -14,9 +16,9 @@ function SaleDetailModal({ sale, onClose, onPrint, onStatusUpdate }) {
         return config[s] || config.pending;
     };
 
-    const handleStatusChange = (newStatus) => {
+    const handleStatusChange = async (newStatus) => {
         if (newStatus === 'refunded') {
-            if (!window.confirm('This will return items to stock. Continue?')) return;
+            if (!await confirm({ message: 'This will return items to stock. Continue?', variant: 'warning', title: 'Refund Sale' })) return;
         }
         setStatus(newStatus);
         onStatusUpdate(sale.id, newStatus);

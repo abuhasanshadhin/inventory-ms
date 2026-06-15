@@ -150,18 +150,16 @@ function Reports({ tab: tabProp }) {
 
   const renderTable = (columns, data) => (
     <div className="table-container">
-      <div className="overflow-x-auto">
-        <table className="min-w-full">
-          <thead className="table-header"><tr>
-            {columns.map((c, i) => <th key={i} className={`px-4 py-3 text-xs font-semibold text-gray-500 uppercase ${c.align === 'right' ? 'text-right' : 'text-left'}`}>{c.label}</th>)}
-          </tr></thead>
-          <tbody>{data?.map((row, i) => (
-            <tr key={i} className="table-row">
-              {columns.map((c, j) => <td key={j} className={`px-4 py-3 text-sm ${c.align === 'right' ? 'text-right' : ''} ${c.className || 'text-gray-600'}`}>{c.render ? c.render(row) : row[c.key]}</td>)}
-            </tr>
-          ))}</tbody>
-        </table>
-      </div>
+      <table className="min-w-full">
+        <thead className="table-header"><tr>
+          {columns.map((c, i) => <th key={i} className={`px-4 py-3 text-xs font-semibold text-gray-500 uppercase ${c.align === 'right' ? 'text-right' : 'text-left'}`}>{c.label}</th>)}
+        </tr></thead>
+        <tbody>{data?.map((row, i) => (
+          <tr key={i} className="table-row">
+            {columns.map((c, j) => <td key={j} className={`px-4 py-3 text-sm ${c.align === 'right' ? 'text-right' : ''} ${c.className || 'text-gray-600'}`}>{c.render ? c.render(row) : row[c.key]}</td>)}
+          </tr>
+        ))}</tbody>
+      </table>
       {totalPages > 1 && <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} totalItems={totalItems} pageSize={PAGE_SIZE} />}
     </div>
   );

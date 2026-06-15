@@ -3,10 +3,12 @@ import { getTeamMembers, inviteTeamMember, updateMemberRole, updateOrganization,
 import { useAuth } from '../contexts/AuthContext';
 import { FaUsers, FaEdit, FaSave, FaUserPlus, FaUserShield, FaUser, FaTrash, FaTimes, FaCrown, FaCheck, FaArrowUp, FaExclamationTriangle, FaCreditCard, FaGlobe, FaLock, FaEnvelope, FaUserCog } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import { useConfirm } from './ConfirmDialog';
 import api from '../services/api';
 
 function TeamManagement() {
   const { user } = useAuth();
+  const confirm = useConfirm();
   const [members, setMembers] = useState([]);
   const [org, setOrg] = useState(null);
   const [plans, setPlans] = useState([]);
@@ -90,7 +92,7 @@ function TeamManagement() {
   };
 
   const handleRemoveMember = async (memberId, memberName) => {
-    if (!window.confirm(`Remove ${memberName} from the team?`)) return;
+    if (!await confirm({ message: `Remove ${memberName} from the team?`, variant: 'warning' })) return;
     try {
       await removeMember(user.organizationId, memberId);
       toast.success('Member removed');
@@ -107,7 +109,7 @@ function TeamManagement() {
 
     // Free plan — apply directly
     if (plan.priceMonthly === 0) {
-      if (!window.confirm('Downgrade to Free? Some features may become unavailable.')) return;
+      if (!await confirm({ message: 'Downgrade to Free? Some features may become unavailable.', variant: 'warning' })) return;
       try {
         await updateOrgPlan(user.organizationId, planSlug);
         toast.success('Plan changed to Free');

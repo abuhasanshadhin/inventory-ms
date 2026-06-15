@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { getItemVariations, createItemVariation, updateItemVariation, deleteItemVariation } from '../services/api';
 import { FaPlus, FaTrash, FaEdit, FaSave, FaTimes, FaLayerGroup } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import { useConfirm } from './ConfirmDialog';
 
 function VariationManager({ itemId, itemSku, itemPrice }) {
+  const confirm = useConfirm();
   const [variations, setVariations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -70,7 +72,7 @@ function VariationManager({ itemId, itemSku, itemPrice }) {
   };
 
   const handleDelete = async (id, name) => {
-    if (window.confirm(`Delete variation "${name}"?`)) {
+    if (await confirm({ message: `Delete variation "${name}"?` })) {
       try {
         await deleteItemVariation(id);
         toast.success('Variation deleted');

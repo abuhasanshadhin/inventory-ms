@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { getSales, updateSaleStatus, getOrganization } from '../services/api';
 import { FaPlus, FaEye, FaPrint, FaMoneyBillWave, FaCheckCircle, FaClock, FaTimesCircle, FaUndo } from 'react-icons/fa';
+import ActionDropdown from './ActionDropdown';
 import { toast } from 'react-toastify';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocket } from '../contexts/SocketContext';
@@ -124,12 +125,11 @@ function SalesList() {
               {PAGE_OPTIONS.map(opt => <option key={opt} value={opt}>{opt}</option>)}
             </select>
           </div>
-        <div className="table-container">
-          <div className="overflow-x-auto">
+          <div className="table-container">
             <table className="min-w-full">
               <thead className="table-header">
                 <tr>
-                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">#</th>
+                  <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase sticky-col-left">#</th>
                   <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Invoice</th>
                   <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Date</th>
                   <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Customer</th>
@@ -137,7 +137,7 @@ function SalesList() {
                   <th className="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Total</th>
                   <th className="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Profit</th>
                   <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase">Status</th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                  <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase sticky-col-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -145,7 +145,7 @@ function SalesList() {
                   const badge = getStatusBadge(sale.status);
                   return (
                     <tr key={sale.id} className="table-row">
-                      <td className="px-5 py-3.5 text-sm text-gray-500">{(page - 1) * pageSize + index + 1}</td>
+                      <td className="px-5 py-3.5 text-sm text-gray-500 sticky-col-left">{(page - 1) * pageSize + index + 1}</td>
                       <td className="px-5 py-3.5">
                         <span className="text-sm font-semibold text-brand-600">{sale.invoiceNumber}</span>
                       </td>
@@ -163,30 +163,25 @@ function SalesList() {
                           {badge.icon} {badge.label}
                         </span>
                       </td>
-                      <td className="px-5 py-3.5 text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <button onClick={() => setSelectedSale(sale)} className="p-1.5 text-gray-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition" title="View Details">
-                            <FaEye className="text-sm" />
-                          </button>
-                          <button onClick={() => setPrintSale(sale)} className="p-1.5 text-gray-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition" title="Print Invoice">
-                            <FaPrint className="text-sm" />
-                          </button>
-                        </div>
+                      <td className="px-5 py-3.5 text-center sticky-col-right">
+                        <ActionDropdown actions={[
+                          { icon: <FaEye />, label: 'View Details', onClick: () => setSelectedSale(sale) },
+                          { icon: <FaPrint />, label: 'Print Invoice', onClick: () => setPrintSale(sale) },
+                        ]} />
                       </td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
+            <Pagination
+              currentPage={page}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              pageSize={pageSize}
+              onPageChange={handlePageChange}
+            />
           </div>
-          <Pagination
-            currentPage={page}
-            totalPages={totalPages}
-            totalItems={totalItems}
-            pageSize={pageSize}
-            onPageChange={handlePageChange}
-          />
-        </div>
         </>
       )}
 

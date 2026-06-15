@@ -64,6 +64,17 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   };
 
+  const refreshUser = async () => {
+    try {
+      const res = await api.get('/auth/profile');
+      setUser(res.data);
+      return res.data;
+    } catch (error) {
+      console.error('Failed to refresh profile:', error);
+      return null;
+    }
+  };
+
   const value = {
     user,
     token,
@@ -71,6 +82,7 @@ export const AuthProvider = ({ children }) => {
     login,
     register,
     logout,
+    refreshUser,
     isAuthenticated: !!token && !!user,
   };
 

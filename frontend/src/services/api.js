@@ -82,6 +82,7 @@ export const getOrganizations = (params) => api.get('/organizations', { params }
 export const getOrganization = (id) => api.get(`/organizations/${id}`);
 export const getOrganizationDetail = (id) => api.get(`/organizations/${id}/detail`);
 export const createOrganization = (data) => api.post('/organizations', data);
+export const onboardOrganization = (data) => api.post('/organizations/onboard', data);
 export const updateOrganization = (id, data) => api.put(`/organizations/${id}`, data);
 export const deleteOrganization = (id) => api.delete(`/organizations/${id}`);
 export const getOrganizationStats = () => api.get('/organizations/stats');

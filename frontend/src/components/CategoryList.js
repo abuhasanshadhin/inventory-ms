@@ -3,9 +3,11 @@ import { getCategories, getCategoriesFlat, createCategory, updateCategory, delet
 import { FaEdit, FaTrash, FaPlus, FaTag, FaBoxes, FaChevronRight, FaChevronDown, FaProjectDiagram } from 'react-icons/fa';
 import { toast } from 'react-toastify';
 import { GridSkeleton } from './Skeleton';
+import { useConfirm } from './ConfirmDialog';
 import Modal from './Modal';
 
 function CategoryList() {
+  const confirm = useConfirm();
   const [categories, setCategories] = useState([]);
   const [flatCategories, setFlatCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -83,7 +85,7 @@ function CategoryList() {
   };
 
   const handleDelete = async (id, name) => {
-    if (window.confirm(`Are you sure you want to delete "${name}"?`)) {
+    if (await confirm({ message: `Are you sure you want to delete "${name}"?` })) {
       try {
         await deleteCategory(id);
         toast.success('Category deleted successfully');

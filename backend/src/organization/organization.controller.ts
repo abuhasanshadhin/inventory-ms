@@ -25,6 +25,14 @@ import { RolesGuard, Roles } from "../auth/roles.guard";
 export class OrganizationController {
   constructor(private readonly orgService: OrganizationService) {}
 
+  // ─── Onboarding (self-service org creation for new users) ───
+
+  @Post("onboard")
+  @Roles("super_admin", "org_admin", "manager", "staff")
+  onboard(@Body() createDto: CreateOrganizationDto, @Request() req) {
+    return this.orgService.onboardOrganization(req.user.id, createDto);
+  }
+
   // ─── Super Admin Endpoints ───
 
   @Get()

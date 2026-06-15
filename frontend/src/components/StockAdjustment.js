@@ -112,12 +112,10 @@ function StockAdjustment() {
           </div>
         </div>
         <div className="table-container">
-          <div className="overflow-x-auto">
-            <table className="min-w-full">
-              <thead className="table-header"><tr>{[1, 2, 3, 4, 5, 6, 7, 8].map(i => <th key={i} className="px-5 py-3"><div className="h-3 w-16 bg-gray-200 rounded animate-pulse" /></th>)}</tr></thead>
-              <tbody>{[1, 2, 3, 4, 5].map(i => <tr key={i} className="table-row">{[1, 2, 3, 4, 5, 6, 7, 8].map(j => <td key={j} className="px-5 py-3.5"><div className="h-4 w-20 bg-gray-200 rounded animate-pulse" /></td>)}</tr>)}</tbody>
-            </table>
-          </div>
+          <table className="min-w-full">
+            <thead className="table-header"><tr>{[1, 2, 3, 4, 5, 6, 7, 8].map(i => <th key={i} className="px-5 py-3"><div className="h-3 w-16 bg-gray-200 rounded animate-pulse" /></th>)}</tr></thead>
+            <tbody>{[1, 2, 3, 4, 5].map(i => <tr key={i} className="table-row">{[1, 2, 3, 4, 5, 6, 7, 8].map(j => <td key={j} className="px-5 py-3.5"><div className="h-4 w-20 bg-gray-200 rounded animate-pulse" /></td>)}</tr>)}</tbody>
+          </table>
         </div>
       </div>
     );
@@ -253,7 +251,7 @@ function StockAdjustment() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase sticky-col-left">#</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Ref</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Product</th>
@@ -267,7 +265,7 @@ function StockAdjustment() {
               <tbody className="divide-y divide-gray-200">
                 {adjustments.map((adj, index) => (
                   <tr key={adj.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 text-sm text-gray-500">{(page - 1) * pageSize + index + 1}</td>
+                    <td className="px-4 py-3 text-sm text-gray-500 sticky-col-left">{(page - 1) * pageSize + index + 1}</td>
                     <td className="px-4 py-3 text-sm font-medium text-blue-600">{adj.adjustmentNumber}</td>
                     <td className="px-4 py-3 text-sm text-gray-500">
                       {new Date(adj.createdAt).toLocaleDateString()}

@@ -126,6 +126,49 @@ export class OrganizationService {
     return { organization: savedOrg, token: "" };
   }
 
+  /**
+   * Self-service onboarding: create an organization for an already-authenticated user
+   * who does not yet belong to one.
+   */
+  async onboardOrganization(
+    userId: number,
+    createDto: CreateOrganizationDto,
+  ): Promise<{ organization: Organization }> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundException("User not found");
+    if (user.organizationId) {
+      throw new BadRequestException("You already belong to an organization");
+    }
+
+    // Check slug uniqueness
+    const existing = await this.orgRepository.findOne({
+      where: { slug: createDto.slug },
+    });
+    if (existing)
+      throw new ConflictException("Organization slug already taken");
+
+    // Create organization with free plan limits
+    const freePlan = await this.planRepository.findOne({
+      where: { slug: "free" },
+    });
+    const org = this.orgRepository.create({
+      ...createDto,
+      maxUsers: freePlan?.maxUsers || 2,
+      maxProducts: freePlan?.maxProducts || 100,
+      planSlug: "free",
+      currency: createDto.currency || "USD",
+      timezone: createDto.timezone || "UTC",
+    });
+    const savedOrg = await this.orgRepository.save(org);
+
+    // Link the existing user to this org as admin
+    user.organizationId = savedOrg.id;
+    user.role = "org_admin";
+    await this.userRepository.save(user);
+
+    return { organization: savedOrg };
+  }
+
   async update(
     id: number,
     updateDto: UpdateOrganizationDto,

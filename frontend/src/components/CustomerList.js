@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { getCustomers, createCustomer, updateCustomer, deleteCustomer } from '../services/api';
 import { FaEdit, FaTrash, FaPlus, FaUsers, FaSearch } from 'react-icons/fa';
+import ActionDropdown from './ActionDropdown';
 import { toast } from 'react-toastify';
+import { useConfirm } from './ConfirmDialog';
 import { useSocket } from '../contexts/SocketContext';
 import { TableSkeleton } from './Skeleton';
 import Modal from './Modal';
@@ -11,6 +13,7 @@ const DEFAULT_PAGE_SIZE = 20;
 const PAGE_OPTIONS = [10, 20, 50, 100];
 
 function CustomerList() {
+  const confirm = useConfirm();
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -85,7 +88,7 @@ function CustomerList() {
       toast.warning('Cannot delete Walk-in Customer');
       return;
     }
-    if (window.confirm(`Delete customer "${name}"?`)) {
+    if (await confirm({ message: `Delete customer "${name}"?` })) {
       try {
         await deleteCustomer(id);
         toast.success('Customer deleted');
@@ -184,62 +187,58 @@ function CustomerList() {
 
       {/* Customer Table */}
       <div className="table-container">
-        <div className="overflow-x-auto">
-          <table className="min-w-full">
-            <thead className="table-header">
+
+        <table className="min-w-full">
+          <thead className="table-header">
+            <tr>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase sticky-col-left">#</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Customer</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Phone</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Email</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Orders</th>
+              <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Total Spent</th>
+              <th className="px-5 py-3 text-center text-xs font-semibold text-gray-500 uppercase sticky-col-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {customers.length === 0 ? (
               <tr>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">#</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Customer</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Phone</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Email</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Orders</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Total Spent</th>
-                <th className="px-5 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Actions</th>
+                <td colSpan="7" className="px-5 py-16 text-center">
+                  <FaUsers className="text-4xl text-gray-200 mx-auto mb-3" />
+                  <p className="text-sm font-medium text-gray-400">No customers yet</p>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {customers.length === 0 ? (
-                <tr>
-                  <td colSpan="7" className="px-5 py-16 text-center">
-                    <FaUsers className="text-4xl text-gray-200 mx-auto mb-3" />
-                    <p className="text-sm font-medium text-gray-400">No customers yet</p>
+            ) : (
+              customers.map((customer, index) => (
+                <tr key={customer.id} className="table-row">
+                  <td className="px-5 py-3.5 text-sm text-gray-500 sticky-col-left">{(page - 1) * pageSize + index + 1}</td>
+                  <td className="px-5 py-3.5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 bg-violet-50 rounded-lg flex items-center justify-center flex-shrink-0">
+                        <span className="text-violet-600 text-xs font-bold">{customer.name[0].toUpperCase()}</span>
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-gray-900">{customer.name}</p>
+                        {customer.address && <p className="text-xs text-gray-400 truncate max-w-[200px]">{customer.address}</p>}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-5 py-3.5 text-sm text-gray-500">{customer.phone || '—'}</td>
+                  <td className="px-5 py-3.5 text-sm text-gray-500">{customer.email || '—'}</td>
+                  <td className="px-5 py-3.5 text-sm font-medium text-gray-700">{customer.totalOrders}</td>
+                  <td className="px-5 py-3.5 text-sm font-semibold text-gray-900">${Number(customer.totalPurchases).toFixed(2)}</td>
+                  <td className="px-5 py-3.5 text-center sticky-col-right">
+                    <ActionDropdown actions={[
+                      { icon: <FaEdit />, label: 'Edit', onClick: () => handleEdit(customer) },
+                      { divider: true },
+                      { icon: <FaTrash />, label: 'Delete', onClick: () => handleDelete(customer.id, customer.name), danger: true },
+                    ]} />
                   </td>
                 </tr>
-              ) : (
-                customers.map((customer, index) => (
-                  <tr key={customer.id} className="table-row">
-                    <td className="px-5 py-3.5 text-sm text-gray-500">{(page - 1) * pageSize + index + 1}</td>
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 bg-violet-50 rounded-lg flex items-center justify-center flex-shrink-0">
-                          <span className="text-violet-600 text-xs font-bold">{customer.name[0].toUpperCase()}</span>
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold text-gray-900">{customer.name}</p>
-                          {customer.address && <p className="text-xs text-gray-400 truncate max-w-[200px]">{customer.address}</p>}
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3.5 text-sm text-gray-500">{customer.phone || '—'}</td>
-                    <td className="px-5 py-3.5 text-sm text-gray-500">{customer.email || '—'}</td>
-                    <td className="px-5 py-3.5 text-sm font-medium text-gray-700">{customer.totalOrders}</td>
-                    <td className="px-5 py-3.5 text-sm font-semibold text-gray-900">${Number(customer.totalPurchases).toFixed(2)}</td>
-                    <td className="px-5 py-3.5 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => handleEdit(customer)} className="p-1.5 text-gray-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition" title="Edit">
-                          <FaEdit className="text-sm" />
-                        </button>
-                        <button onClick={() => handleDelete(customer.id, customer.name)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Delete">
-                          <FaTrash className="text-sm" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+              ))
+            )}
+          </tbody>
+        </table>
         <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} totalItems={totalItems} pageSize={pageSize} />
       </div>
     </div>

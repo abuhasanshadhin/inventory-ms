@@ -1,51 +1,52 @@
 import React from 'react';
 import { FaPrint, FaTimes, FaExternalLinkAlt } from 'react-icons/fa';
+import { toast } from 'react-toastify';
 
 function InvoicePrint({ sale, organization, onClose }) {
-    const html = getInvoiceHTML(sale, organization);
+  const html = getInvoiceHTML(sale, organization);
 
-    const handlePrint = () => {
-        const printWin = window.open('', '_blank', 'width=900,height=700');
-        if (!printWin) {
-            alert('Please allow popups to print invoices');
-            return;
-        }
-        printWin.document.write(html);
-        printWin.document.close();
-        printWin.onload = function () {
-            printWin.focus();
-            printWin.print();
-        };
+  const handlePrint = () => {
+    const printWin = window.open('', '_blank', 'width=900,height=700');
+    if (!printWin) {
+      toast.warning('Please allow popups to print invoices');
+      return;
+    }
+    printWin.document.write(html);
+    printWin.document.close();
+    printWin.onload = function () {
+      printWin.focus();
+      printWin.print();
     };
+  };
 
-    const handleOpen = () => {
-        const blob = new Blob([html], { type: 'text/html' });
-        const url = URL.createObjectURL(blob);
-        window.open(url, '_blank');
-    };
+  const handleOpen = () => {
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank');
+  };
 
-    // Extract body content for preview (keep styles in body)
-    const bodyMatch = html.match(/<body>([\s\S]*)<\/body>/);
-    const previewHTML = bodyMatch ? bodyMatch[1] : html;
+  // Extract body content for preview (keep styles in body)
+  const bodyMatch = html.match(/<body>([\s\S]*)<\/body>/);
+  const previewHTML = bodyMatch ? bodyMatch[1] : html;
 
-    return (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[95vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                    <h2 className="text-lg font-semibold text-gray-900">Invoice {sale.invoiceNumber}</h2>
-                    <div className="flex items-center gap-2">
-                        <button onClick={handlePrint} className="btn-primary !py-2 !px-4"><FaPrint className="text-xs" /> Print</button>
-                        <button onClick={handleOpen} className="btn-secondary !py-2 !px-4"><FaExternalLinkAlt className="text-xs" /> Open</button>
-                        <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition"><FaTimes /></button>
-                    </div>
-                </div>
-                <div className="flex-1 overflow-y-auto p-6 bg-gray-50">
-                    <style>{invoiceScopedCSS}</style>
-                    <div className="inv-root" dangerouslySetInnerHTML={{ __html: previewHTML }} />
-                </div>
-            </div>
+  return (
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={onClose}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[95vh] flex flex-col" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+          <h2 className="text-lg font-semibold text-gray-900">Invoice {sale.invoiceNumber}</h2>
+          <div className="flex items-center gap-2">
+            <button onClick={handlePrint} className="btn-primary !py-2 !px-4"><FaPrint className="text-xs" /> Print</button>
+            <button onClick={handleOpen} className="btn-secondary !py-2 !px-4"><FaExternalLinkAlt className="text-xs" /> Open</button>
+            <button onClick={onClose} className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition"><FaTimes /></button>
+          </div>
         </div>
-    );
+        <div className="flex-1 overflow-y-auto p-6 bg-gray-50">
+          <style>{invoiceScopedCSS}</style>
+          <div className="inv-root" dangerouslySetInnerHTML={{ __html: previewHTML }} />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // Scoped CSS for invoice preview (prefixed with .inv-root to avoid conflicts)
@@ -86,12 +87,12 @@ const invoiceScopedCSS = `
 `;
 
 function getInvoiceHTML(sale, organization) {
-    const orgName = organization?.name || 'InventoryMS';
-    const orgAddress = organization?.address || '';
-    const orgPhone = organization?.phone || '';
-    const orgEmail = organization?.email || '';
+  const orgName = organization?.name || 'InventoryMS';
+  const orgAddress = organization?.address || '';
+  const orgPhone = organization?.phone || '';
+  const orgEmail = organization?.email || '';
 
-    const itemsHTML = (sale.items || []).map((item, i) => `
+  const itemsHTML = (sale.items || []).map((item, i) => `
     <tr>
       <td>${i + 1}</td>
       <td>
@@ -105,7 +106,7 @@ function getInvoiceHTML(sale, organization) {
     </tr>
   `).join('');
 
-    return `<!DOCTYPE html>
+  return `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
